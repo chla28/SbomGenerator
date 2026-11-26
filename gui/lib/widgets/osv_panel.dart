@@ -717,7 +717,7 @@ class _OsvPanelState extends State<OsvPanel>
           const LinearProgressIndicator(minHeight: 3),
           ScanStatusLine(_status!),
         ],
-        if (hasDone && _error != null) ErrorBanner(message: _error!),
+        if (_error != null) ErrorBanner(message: _error!),
         if (hasDone && _error == null)
           _OsvBanner(vulns: _vulns, exitCode: _exitCode!),
         if (hasDone)

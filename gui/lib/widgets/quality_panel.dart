@@ -248,6 +248,12 @@ class _QualityPanelState extends State<QualityPanel>
   bool get wantKeepAlive => true;
 
   @override
+  void initState() {
+    super.initState();
+    _updateAutoFile();
+  }
+
+  @override
   void dispose() {
     _fileCtrl.dispose();
     super.dispose();

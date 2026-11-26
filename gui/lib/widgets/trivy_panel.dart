@@ -696,7 +696,7 @@ class _TrivyPanelState extends State<TrivyPanel>
           const LinearProgressIndicator(minHeight: 3),
           ScanStatusLine(_status!),
         ],
-        if (hasDone && _error != null) ErrorBanner(message: _error!),
+        if (_error != null) ErrorBanner(message: _error!),
         if (hasDone && _error == null)
           _TrivyBanner(vulns: _vulns, exitCode: _exitCode!),
         if (hasDone)
