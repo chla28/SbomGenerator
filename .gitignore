@@ -13,3 +13,6 @@ CLAUDE.md
 # Fixture d'intégration téléchargée localement (~450 Mo) pour
 # test/integration/oci_skopeo_test.dart — jamais commitée.
 keycloak_26.tar
+
+# Rapports de couverture (scripts/coverage.sh)
+/coverage/

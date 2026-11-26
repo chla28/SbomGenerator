@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # release.sh — Prépare une release en local (remplace les workflows GitHub).
 #
-# Étapes : contrôle de cohérence des versions et de l'arbre git, analyse et
-# tests (CLI + GUI), construction de la distribution (build-dist.sh), somme de
+# Étapes : contrôle de cohérence des versions et de l'arbre git, analyse,
+# tests avec seuils de couverture (CLI + GUI), construction de la distribution (build-dist.sh), somme de
 # contrôle des livrables et notes de version extraites du CHANGELOG.
 #
 # Rien n'est envoyé par défaut : le tag et la publication sont des options
@@ -79,11 +79,11 @@ $CHECK_ONLY && { echo; echo "Contrôles terminés (--check-only)."; exit 0; }
 
 # ── Analyse et tests ───────────────────────────────────────────────────────
 if ! $SKIP_TESTS; then
-  step "Analyse et tests (CLI)"
+  step "Analyse (CLI + GUI)"
   dart analyze
-  dart test
-  step "Analyse et tests (GUI)"
-  (cd gui && flutter analyze --no-fatal-infos && flutter test)
+  (cd gui && flutter analyze --no-fatal-infos)
+  step "Tests et seuils de couverture (CLI + GUI)"
+  ./scripts/coverage.sh
 fi
 
 # ── Distribution ───────────────────────────────────────────────────────────

@@ -4359,16 +4359,35 @@ main()
 
 [source,bash]
 ----
-dart test                            # tous les tests (649 au total)
-dart test test/unit/                 # tests unitaires seuls (537)
+dart test                            # tous les tests (669 au total)
+dart test test/unit/                 # tests unitaires seuls (557)
 dart test test/integration/          # tests d'intégration (112, plus 8 sautés
                                       # automatiquement selon l'environnement)
+./scripts/coverage.sh                # CLI + GUI avec seuils de couverture
 ----
 
 Comptage vérifié par exécution réelle (`dart test -r compact`), pas recopié
-d'une exécution antérieure. Exécuté automatiquement par
-`.github/workflows/ci.yml` (`dart analyze --fatal-infos` puis `dart test`)
-sur chaque push/pull request vers `main`.
+d'une exécution antérieure.
+
+=== Couverture
+
+`scripts/coverage.sh` mesure la couverture de lignes et sort en code `2` sous le
+seuil : CLI `lib/` 85 %, GUI `gui/lib/` 65 % (`--min-cli`, `--min-gui`,
+`--cli-only`, `--gui-only`, `--no-check`). `release.sh` l'exécute à la place
+des tests seuls. Rapports lcov dans `coverage/` et `gui/coverage/`.
+
+* Un test temporaire importe tout `lib/` : un fichier qu'aucun test ne charge
+  compte à 0 % au lieu de disparaître du rapport.
+* La mesure est faite en processus : les sous-processus des tests
+  d'intégration (`dart run bin/…`) ne sont pas comptés, et
+  `bin/sbom_generator.dart` n'entre pas dans le total.
+* La collecte perd parfois la connexion au service de la VM
+  (« Connection closed before full header ») ; le script relance alors une
+  fois la suite CLI.
+
+Les tests de panneaux de la GUI s'appuient sur `gui/test/support/` (fenêtre de
+bureau, `settleIo` pour les E/S réelles, faux sélecteur de fichiers). Ils ne
+lancent aucun scanner.
 
 [[sec-ci-release]]
 === Intégration continue et releases (GitHub Actions)

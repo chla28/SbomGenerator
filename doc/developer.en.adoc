@@ -4351,15 +4351,31 @@ main()
 
 [source,bash]
 ----
-dart test                            # all the tests (649 in total)
-dart test test/unit/                 # unit tests only (537)
+dart test                            # all the tests (669 in total)
+dart test test/unit/                 # unit tests only (557)
 dart test test/integration/          # integration tests (112, plus 8 skipped
                                       # automatically depending on the environment)
+./scripts/coverage.sh                # CLI + GUI with coverage thresholds
 ----
 
-Executed automatically by
-`.github/workflows/ci.yml` (`dart analyze --fatal-infos` then `dart test`)
-on every push/pull request to `main`.
+=== Coverage
+
+`scripts/coverage.sh` measures line coverage and exits with code `2` below the
+threshold: CLI `lib/` 85%, GUI `gui/lib/` 65% (`--min-cli`, `--min-gui`,
+`--cli-only`, `--gui-only`, `--no-check`). `release.sh` runs it instead of the
+tests alone. lcov reports in `coverage/` and `gui/coverage/`.
+
+* A temporary test imports the whole of `lib/`: a file no test loads counts as
+  0% instead of vanishing from the report.
+* The measurement is in-process: subprocesses of the integration tests
+  (`dart run bin/…`) are not counted, and `bin/sbom_generator.dart` is not part
+  of the total.
+* The collection sometimes loses the connection to the VM service
+  ("Connection closed before full header"); the script then reruns the CLI
+  suite once.
+
+The GUI panel tests rely on `gui/test/support/` (desktop-sized window,
+`settleIo` for real I/O, fake file picker). They run no scanner.
 
 [[sec-ci-release]]
 === Continuous integration and releases (GitHub Actions)

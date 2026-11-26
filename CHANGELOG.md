@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- **`scripts/coverage.sh`** : couverture de lignes des tests avec seuils bloquants (CLI `lib/` 85 %, GUI 65 %), appelé par `release.sh`.
+
+### Fixed
+- **GUI, onglets Trivy et OSV-Scanner** : les messages de validation (fichier introuvable, image ou paquet non renseigné) s'affichent dès le premier essai.
+- **GUI, onglet Qualité SBOM** : le SBOM généré est proposé dès l'ouverture de l'onglet.
+
 ## [1.11.0] - 2026-10-27
 
 ### Added
