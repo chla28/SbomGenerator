@@ -15,6 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **GUI, onglets Trivy et OSV-Scanner** : les messages de validation (fichier introuvable, image ou paquet non renseigné) s'affichent dès le premier essai.
 - **GUI, onglet Qualité SBOM** : le SBOM généré est proposé dès l'ouverture de l'onglet.
 
+## [1.11.3] - 2026-12-08
+
+### Modifié
+
+- Dépendances montées (versions majeures comprises) pour Flutter 3.50.2 / Dart 3.14.2.
+- Code adapté à `file_picker` 13.5 (sélection des dossiers et des fichiers).
+
 ## [1.11.0] - 2026-10-27
 
 ### Added

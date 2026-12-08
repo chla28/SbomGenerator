@@ -7,6 +7,7 @@ import '../i18n.dart';
 import '../models/sbom_result.dart';
 import '../models/watch_history.dart';
 import '../services/sbom_runner.dart';
+import '../directory_path.dart';
 
 /// Onglet « Suivi » : évolution des CVE relevées par `watch` et vérification
 /// de la signature cosign d'un SBOM.
@@ -83,9 +84,9 @@ class _WatchPanelState extends State<WatchPanel>
   Future<void> _pickDir() async {
     final pick =
         widget.pickDirectory ??
-        () => FilePicker.getDirectoryPath(
+        () => FilePicker.pickDirectory(
           dialogTitle: tr('Dossier d\'état de watch'),
-        );
+        ).then((uri) => uri?.toDirectoryPath());
     final dir = await pick();
     if (dir != null) _load(dir);
   }

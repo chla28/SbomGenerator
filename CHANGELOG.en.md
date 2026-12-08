@@ -15,6 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - **GUI, Trivy and OSV-Scanner tabs**: validation messages (file not found, missing image or package) now show on the first attempt.
 - **GUI, SBOM Quality tab**: the generated SBOM is pre-filled as soon as the tab opens.
 
+## [1.11.3] - 2026-12-08
+
+### Changed
+
+- Dependencies upgraded (major versions included) for Flutter 3.50.2 / Dart 3.14.2.
+- Code adapted to `file_picker` 13.5 (file and folder selection).
+
 ## [1.11.0] - 2026-10-27
 
 ### Added

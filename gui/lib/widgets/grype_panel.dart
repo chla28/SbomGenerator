@@ -17,6 +17,7 @@ import '../services/scan_enrichment.dart';
 import '../services/settings_service.dart';
 import '../services/version_service.dart';
 import 'vuln_shared.dart';
+import '../directory_path.dart';
 
 // ─── Modèle de vulnérabilité ──────────────────────────────────────────────────
 
@@ -282,9 +283,9 @@ class _GrypePanelState extends State<GrypePanel>
   }
 
   Future<void> _pickImageOciDir() async {
-    final dir = await FilePicker.getDirectoryPath(
+    final dir = (await FilePicker.pickDirectory(
       dialogTitle: tr('Choisir un répertoire OCI layout'),
-    );
+    ))?.toDirectoryPath();
     if (dir != null) setState(() => _imageCtrl.text = dir);
   }
 

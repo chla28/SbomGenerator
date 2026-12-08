@@ -17,6 +17,7 @@ import 'help_icon.dart';
 import '../services/version_service.dart';
 import 'on_pale.dart';
 import 'vuln_shared.dart';
+import '../directory_path.dart';
 
 // ─── Modèle ───────────────────────────────────────────────────────────────────
 
@@ -278,9 +279,9 @@ class _TrivyPanelState extends State<TrivyPanel>
   }
 
   Future<void> _pickImageOciDir() async {
-    final dir = await FilePicker.getDirectoryPath(
+    final dir = (await FilePicker.pickDirectory(
       dialogTitle: tr('Choisir un répertoire OCI layout'),
-    );
+    ))?.toDirectoryPath();
     if (dir != null) setState(() => _imageCtrl.text = dir);
   }
 

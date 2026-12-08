@@ -1,7 +1,7 @@
 name: sbom_generator_gui
 description: Interface graphique pour SBOM Generator
 publish_to: 'none'
-version: 1.11.2+3
+version: 1.11.3+4
 
 environment:
   sdk: ^3.12.2

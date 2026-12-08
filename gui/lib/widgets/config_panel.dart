@@ -7,6 +7,7 @@ import '../models/sbom_config.dart';
 import '../services/settings_service.dart';
 import 'help_icon.dart';
 import '../services/save_dialog.dart';
+import '../directory_path.dart';
 
 class ConfigPanel extends StatefulWidget {
   final SbomConfig config;
@@ -171,7 +172,7 @@ class ConfigPanelState extends State<ConfigPanel> {
     VoidCallback? onDone,
     List<TextEditingController>? clears,
   }) async {
-    final r = await FilePicker.getDirectoryPath(dialogTitle: title);
+    final r = (await FilePicker.pickDirectory(dialogTitle: title))?.toDirectoryPath();
     if (r != null) {
       ctrl.text = r;
       for (final other in clears ?? const <TextEditingController>[]) {
