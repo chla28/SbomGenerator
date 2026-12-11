@@ -187,7 +187,7 @@ Ces captures (français dans `doc/screenshots/`, anglais dans `doc/screenshots/e
 ### Compiler l'exécutable natif
 
 ```bash
-dart compile exe bin/sbom_generator.dart -o sbom_generator
+dart compile exe bin/sbom_generator.dart -o sbom-generator
 ```
 
 ---
@@ -349,106 +349,106 @@ sbom_generator offline export -o offline.json.gz     # puis « offline import »
 
 ```bash
 # CycloneDX 1.6 (défaut)
-./sbom_generator -i packages.txt -o sbom.cdx.json
+./sbom-generator -i packages.txt -o sbom.cdx.json
 
 # SPDX 2.3
-./sbom_generator -i packages.txt -f spdx -o sbom.spdx.json
+./sbom-generator -i packages.txt -f spdx -o sbom.spdx.json
 
 # SPDX 3.0 JSON-LD
-./sbom_generator -i packages.txt -f spdx3 -o sbom.spdx3.jsonld
+./sbom-generator -i packages.txt -f spdx3 -o sbom.spdx3.jsonld
 
 # JSON personnalisé avec nom de document
-./sbom_generator -i packages.txt -f json -n "Mon Application" -o sbom.json -v
+./sbom-generator -i packages.txt -f json -n "Mon Application" -o sbom.json -v
 
 # Tableau Markdown des licences
-./sbom_generator -i packages.txt -f markdown -o licences.md
+./sbom-generator -i packages.txt -f markdown -o licences.md
 
 # Rapport HTML interactif
-./sbom_generator -i packages.txt -f html -n "Mon Application" -o sbom.html
+./sbom-generator -i packages.txt -f html -n "Mon Application" -o sbom.html
 
 # Générer CycloneDX + SPDX + HTML en une seule passe
-./sbom_generator -i packages.txt -f cyclonedx,spdx,html -o sbom
+./sbom-generator -i packages.txt -f cyclonedx,spdx,html -o sbom
 
 # Rapport CSV
-./sbom_generator -i packages.txt -f csv -o rapport.csv
+./sbom-generator -i packages.txt -f csv -o rapport.csv
 
 # Analyser une image de conteneur (registre distant, via syft par défaut)
-./sbom_generator -I nginx:latest -o nginx.cdx.json
+./sbom-generator -I nginx:latest -o nginx.cdx.json
 
 # Analyser une archive tar exportée (docker save), backend trivy
-./sbom_generator -I ./ubuntu.tar --oci-tool trivy -f spdx -o ubuntu.spdx.json
+./sbom-generator -I ./ubuntu.tar --oci-tool trivy -f spdx -o ubuntu.spdx.json
 
 # Analyser une image via cdxgen (OWASP CycloneDX Generator)
-./sbom_generator -I nginx:latest --oci-tool cdxgen -o nginx.cdx.json
+./sbom-generator -I nginx:latest --oci-tool cdxgen -o nginx.cdx.json
 
 # Combiner une image OCI et une liste de paquets supplémentaires
-./sbom_generator -I nginx:latest -i extra_pkgs.txt -o sbom.cdx.json
+./sbom-generator -I nginx:latest -i extra_pkgs.txt -o sbom.cdx.json
 
 # Un RPM et les jars qu'il contient : SBOM fusionné + un SBOM par jar
-./sbom_generator -i app-1.0-1.x86_64.rpm --depth 1 -o out/app.cdx.json
+./sbom-generator -i app-1.0-1.x86_64.rpm --depth 1 -o out/app.cdx.json
 # → out/app.cdx.json, out/app.nested-01-<jar>.cdx.json, …
 
 # Un SBOM par couche de l'image (delta de chaque couche), en plus du global
-./sbom_generator -I ./app.tar --per-layer -f cyclonedx,html -o out/app
+./sbom-generator -I ./app.tar --per-layer -f cyclonedx,html -o out/app
 # → out/app.cdx.json, out/app.layer-01-74d97c428c51.cdx.json, …
 
 # Idem avec modifications et suppressions (réanalyse du rootfs par couche)
-./sbom_generator -I ./app.tar --per-layer --layer-mode rootfs -o out/app
+./sbom-generator -I ./app.tar --per-layer --layer-mode rootfs -o out/app
 
 # Analyser un binaire lié statiquement (ex. exécutable Go) — dépendances
 # embarquées lues via syft, sans registre ni conteneur
-./sbom_generator --binary /usr/local/bin/mon-app -o app.cdx.json
+./sbom-generator --binary /usr/local/bin/mon-app -o app.cdx.json
 
 # Résoudre les noms RPM depuis un dossier local (pas de rpm installé requis)
-./sbom_generator -i packages.txt -d /mnt/repo -o sbom.cdx.json
+./sbom-generator -i packages.txt -d /mnt/repo -o sbom.cdx.json
 
 # --input pointant directement vers un dossier : scan récursif de tous les
 # types reconnus (.jar, .rpm, .deb, .whl, archives, manifestes…)
-./sbom_generator -i /opt/app/libs -o sbom.cdx.json
+./sbom-generator -i /opt/app/libs -o sbom.cdx.json
 
 # --input pointant directement vers un .jar unique
-./sbom_generator -i /opt/app/libs/my-lib-1.2.3.jar -o sbom.cdx.json
+./sbom-generator -i /opt/app/libs/my-lib-1.2.3.jar -o sbom.cdx.json
 
 # --input pointant directement vers un manifeste unique (lockfile Dart/Flutter,
 # requirements.txt, go.sum, package-lock.json, pom.xml…)
-./sbom_generator -i /opt/flutterapp/pubspec.lock -o sbom.cdx.json
+./sbom-generator -i /opt/flutterapp/pubspec.lock -o sbom.cdx.json
 
 # Idem, en renseignant la vraie version du SDK Flutter (sinon les paquets
 # source: sdk sortent sans version)
-./sbom_generator -i /opt/flutterapp/pubspec.lock --sdk-version flutter=3.47.2 -o sbom.cdx.json
+./sbom-generator -i /opt/flutterapp/pubspec.lock --sdk-version flutter=3.47.2 -o sbom.cdx.json
 
 # Traitement de 8 entrées en parallèle (liste mixte RPM + .deb + .whl + .txt)
-./sbom_generator -i packages.txt -c 8 -o sbom.cdx.json
+./sbom-generator -i packages.txt -c 8 -o sbom.cdx.json
 
 # Désactiver la limite de parallélisme (toutes les entrées simultanées)
-./sbom_generator -i packages.txt -c 0 -o sbom.cdx.json
+./sbom-generator -i packages.txt -c 0 -o sbom.cdx.json
 
 # Override de licences (fichier texte : une ligne "nom: SPDX-expression")
-./sbom_generator -i packages.txt -l overrides.txt -o sbom.cdx.json
+./sbom-generator -i packages.txt -l overrides.txt -o sbom.cdx.json
 
 # Politiques CI/CD : refuser GPL et AGPL, exiger un score sbomqs ≥ 7.0
-./sbom_generator -i packages.txt -o sbom.cdx.json \
+./sbom-generator -i packages.txt -o sbom.cdx.json \
   --deny-license GPL --deny-license AGPL \
   --min-quality-score 7.0
 # Code retour 2 si violation ; 0 si OK
 
 # Signer les SBOMs avec cosign après génération
-./sbom_generator -i packages.txt -f cyclonedx,spdx -o sbom --sign
+./sbom-generator -i packages.txt -f cyclonedx,spdx -o sbom --sign
 
 # CycloneDX 1.7 avec classification TLP et déclarations de brevets
-./sbom_generator -i packages.txt --cyclonedx-version 1.7 --tlp AMBER \
+./sbom-generator -i packages.txt --cyclonedx-version 1.7 --tlp AMBER \
   --patent-map patents.txt -o sbom.cdx.json
 
 # Messages et rapports en anglais (défaut : suit SBOM_LANG, LC_ALL, LANG)
-./sbom_generator --lang en -i packages.txt -o sbom.cdx.json
+./sbom-generator --lang en -i packages.txt -o sbom.cdx.json
 SBOM_LANG=en ./sbom_generator scan --sbom sbom.cdx.json -f pdf -o scan-report.pdf
 
 # Comparer deux SBOMs
-./sbom_generator diff ancien.cdx.json nouveau.cdx.json
-./sbom_generator diff ancien.cdx.json nouveau.cdx.json --json -o diff.json
+./sbom-generator diff ancien.cdx.json nouveau.cdx.json
+./sbom-generator diff ancien.cdx.json nouveau.cdx.json --json -o diff.json
 
 # Fusionner plusieurs SBOMs
-./sbom_generator merge base.cdx.json extra.cdx.json -o merged.cdx.json -n "Système complet"
+./sbom-generator merge base.cdx.json extra.cdx.json -o merged.cdx.json -n "Système complet"
 ```
 
 ### Langue (FR / EN)
