@@ -337,6 +337,10 @@ sbom_generator quality -i sbom.cdx.json --min-score 80
 # Politique de licences en CI (allow / deny / unknown / except) ; code 2 si violée
 sbom_generator licenses -i sbom.cdx.json -f json --policy politique.txt
 
+# SBOM complet de la machine (paquets RPM/deb/apk, Python, npm, gem, Go, cargo, Flatpak, Snap,
+# JAR, lockfiles de projets) ; exige root pour un inventaire complet
+sudo sbom_generator system -f cyclonedx,spdx3 -o machine
+
 # Attestation in-toto (SBOM ou provenance SLSA) liée à un artefact, signable par cosign
 sbom_generator attest -i sbom.cdx.json -s app.bin --sign
 
@@ -578,6 +582,7 @@ sbom_generator/
 │   ├── nuget_parser.dart        # Parsing packages.lock.json, *.deps.json, *.csproj (.NET, pur Dart)
 │   ├── python_lock_parser.dart  # Parsing uv.lock, poetry.lock, pdm.lock (TOML, pur Dart)
 │   ├── swift_parser.dart        # Parsing Package.resolved (Swift Package Manager, pur Dart)
+│   ├── host_inventory.dart      # Inventaire de la machine locale (sous-commande system)
 │   ├── oci_parser.dart          # Analyse images OCI (syft / trivy / skopeo / cdxgen)
 │   │                            #   skopeo : RPM, dpkg, APK, Maven JARs, PyPI, npm
 │   │                            #   cdxgen : SBOM CycloneDX natif, filtré aux PURL réels

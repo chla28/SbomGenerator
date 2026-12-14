@@ -9,9 +9,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [Unreleased]
 
 ### Added
+- **`system`** : SBOM complet de la machine locale en une commande — paquets RPM, Debian et Alpine, Python, npm, JAR Maven, gems, binaires Go, crates cargo, Flatpak et Snap, plus les lockfiles et manifestes de projets du disque (`--scan-dir`). Composant racine de type `device` nommé d'après l'hôte, système d'exploitation d'après `/etc/os-release`. Exige root (`--allow-non-root` pour un inventaire partiel) ; `--skip` écarte des sources.
 - **`scripts/coverage.sh`** : couverture de lignes des tests avec seuils bloquants (CLI `lib/` 85 %, GUI 65 %), appelé par `release.sh`.
 
 ### Fixed
+- **Métadonnées Python des images et de la machine** : les lignes de continuation d'un en-tête (licence, description) n'étaient pas distinguées des en-têtes, d'où des paquets PyPI aux noms absurdes.
+- **`requirements.txt`** : seules les lignes d'exigence PEP 508 sont lues ; la prose, les chemins et les URL ne produisent plus de paquets.
 - **GUI, onglets Trivy et OSV-Scanner** : les messages de validation (fichier introuvable, image ou paquet non renseigné) s'affichent dès le premier essai.
 - **GUI, onglet Qualité SBOM** : le SBOM généré est proposé dès l'ouverture de l'onglet.
 

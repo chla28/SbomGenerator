@@ -915,6 +915,75 @@ link: a malicious layer cannot write anything outside the temporary directory.
 # Generates: sbom.cdx.json + sbom.spdx.json
 ----
 
+=== SBOM of the local machine (`system`)
+
+Inventories in one command everything installed on the machine the program runs on:
+distribution packages, languages and projects.
+
+[source,bash]
+----
+sudo ./sbom_generator system -f cyclonedx,spdx3 -o machine
+# → machine.cdx.json + machine.spdx3.jsonld, named after the host name
+
+# Partial without root, without disk projects, with an extra root
+./sbom_generator system --allow-non-root --skip disk --scan-dir /home/projects -o machine
+----
+
+|===
+|Source (`--skip`) |What is read
+
+|`distro`
+|RPM (`rpm`), Debian/Ubuntu (`/var/lib/dpkg/status`, license read from `copyright`), Alpine (`/lib/apk/db/installed`)
+
+|`python`
+|`*.dist-info/METADATA` and `*.egg-info/PKG-INFO` under the roots and in the folders reported by `python3` (including the user folder)
+
+|`npm`
+|`package.json` of `node_modules` under the roots and in `npm root -g`
+
+|`maven`
+|JARs under the roots (coordinates from `pom.properties`, else the file name)
+
+|`gem`
+|`specifications/*.gemspec` of `gem env gempath` (version, licenses, homepage)
+
+|`go`
+|modules compiled into the binaries of `$GOPATH/bin` (`go version -m`)
+
+|`cargo`
+|registry crates installed by `cargo install` (`~/.cargo/.crates2.json`)
+
+|`flatpak`, `snap`
+|`flatpak list` and `snap list` (`pkg:generic` PURL, these ecosystems have no PURL type)
+
+|`disk`
+|project lockfiles and manifests (`package-lock.json`, `Cargo.lock`, `pom.xml`, `requirements.txt`, `go.sum`, `pubspec.lock`…) found under the roots, read by the same parsers as `--input`
+|===
+
+The roots of the searches (`--scan-dir`, repeatable) default to `/usr`, `/opt`, `/srv`
+and `/var/www`, plus root's home folder when the program runs as root; `/home` is only
+scanned when asked for. Pseudo file systems (`/proc`, `/sys`, `/dev`, `/run`), container
+storage and `.git` and `node_modules` folders are never scanned. Archives (`.rpm`,
+`.deb`, `.whl`, `.zip`, `.tar`) met on the way are not read again: installed packages are
+already inventoried.
+
+*Rights.* Without root, package databases and protected folders are partially
+unreadable: the command stops with a message rather than silently producing an
+incomplete inventory. `--allow-non-root` allows it (warning, partial inventory).
+Unreadable folders are counted; `--verbose` lists them.
+
+*Content.* The SBOM describes the machine as a root component of type `device` (host
+name, or `--name`) and the operating system from `/etc/os-release` as an
+`operating-system` component (version, CPE). The host name is therefore in the file:
+override it with `--name` before sharing it. All generation options (`--supplier`,
+`--deny-license`, `--sign`, `-f`…) apply. A package both installed by the distribution
+and visible as a Python, npm or Java module appears under each identity (`pkg:rpm` and
+`pkg:pypi`): vulnerability scanners may therefore report it twice.
+
+*Limits.* No dependency relations for the machine's RPM packages (Debian ones are read); Docker,
+Podman and virtual environments outside the roots are not scanned (use `--image` for
+containers).
+
 === Interactive HTML report
 
 [source,bash]

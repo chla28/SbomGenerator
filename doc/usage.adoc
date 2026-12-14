@@ -918,6 +918,77 @@ rien écrire hors du répertoire temporaire.
 # Génère : sbom.cdx.json + sbom.spdx.json
 ----
 
+=== SBOM de la machine locale (`system`)
+
+Inventorie en une commande tout ce qui est installé sur la machine où le programme
+tourne : paquets de la distribution, langages et projets.
+
+[source,bash]
+----
+sudo ./sbom_generator system -f cyclonedx,spdx3 -o machine
+# → machine.cdx.json + machine.spdx3.jsonld, nommés d'après le nom d'hôte
+
+# Partiel sans root, sans les projets du disque, avec une racine supplémentaire
+./sbom_generator system --allow-non-root --skip disk --scan-dir /home/projets -o machine
+----
+
+|===
+|Source (`--skip`) |Ce qui est lu
+
+|`distro`
+|RPM (`rpm`), Debian/Ubuntu (`/var/lib/dpkg/status`, licence lue dans `copyright`), Alpine (`/lib/apk/db/installed`)
+
+|`python`
+|`*.dist-info/METADATA` et `*.egg-info/PKG-INFO` sous les racines et dans les dossiers de `python3` (dont le dossier utilisateur)
+
+|`npm`
+|`package.json` de `node_modules` sous les racines et dans `npm root -g`
+
+|`maven`
+|JAR sous les racines (coordonnées de `pom.properties`, sinon nom du fichier)
+
+|`gem`
+|`specifications/*.gemspec` de `gem env gempath` (version, licences, page d'accueil)
+
+|`go`
+|modules compilés dans les binaires de `$GOPATH/bin` (`go version -m`)
+
+|`cargo`
+|crates du registre installés par `cargo install` (`~/.cargo/.crates2.json`)
+
+|`flatpak`, `snap`
+|`flatpak list` et `snap list` (PURL `pkg:generic`, ces écosystèmes n'ont pas de type PURL)
+
+|`disk`
+|lockfiles et manifestes de projets (`package-lock.json`, `Cargo.lock`, `pom.xml`, `requirements.txt`, `go.sum`, `pubspec.lock`…) trouvés sous les racines, lus par les mêmes parseurs que `--input`
+|===
+
+Les racines des recherches (`--scan-dir`, répétable) sont par défaut `/usr`, `/opt`,
+`/srv` et `/var/www`, plus le dossier personnel de root quand le programme tourne en
+root ; `/home` n'est parcouru que s'il est demandé. Les pseudo-systèmes de fichiers
+(`/proc`, `/sys`, `/dev`, `/run`), les stockages de conteneurs et les dossiers
+`.git` et `node_modules` ne sont jamais parcourus. Les archives (`.rpm`, `.deb`,
+`.whl`, `.zip`, `.tar`) rencontrées ne sont pas relues : les paquets installés sont déjà
+inventoriés.
+
+*Droits.* Sans root, bases de paquets et dossiers protégés sont partiellement
+illisibles : la commande s'arrête avec un message plutôt que de produire un inventaire
+incomplet sans le dire. `--allow-non-root` l'autorise (avertissement, inventaire
+partiel). Les dossiers illisibles sont comptés ; `--verbose` les détaille.
+
+*Contenu.* Le SBOM décrit la machine comme un composant racine de type `device`
+(nom d'hôte, ou `--name`) et le système d'exploitation de `/etc/os-release` comme
+composant `operating-system` (version, CPE). Le nom d'hôte figure donc dans le fichier :
+à retirer avec `--name` avant de le partager. Toutes les options de génération
+(`--supplier`, `--deny-license`, `--sign`, `-f`…) s'appliquent. Un paquet à la fois
+installé par la distribution et visible comme module Python, npm ou Java apparaît
+sous chaque identité (`pkg:rpm` et `pkg:pypi`) : les scanners de vulnérabilités
+peuvent donc le signaler deux fois.
+
+*Limites.* Pas de relations de dépendance pour les paquets RPM de la machine
+(celles des paquets Debian sont lues) ; Docker, Podman et les environnements virtuels hors des racines ne sont pas
+parcourus (utiliser `--image` pour les conteneurs).
+
 === Rapport HTML interactif
 
 [source,bash]

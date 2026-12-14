@@ -3711,6 +3711,50 @@ Tests : `test/unit/signature_test.dart` (arguments et statuts avec un faux
 `verifyBlob`), `test/integration/cli_arguments_test.dart` (groupe « verify » avec
 un faux `cosign` dans le `PATH`).
 
+== `lib/host_inventory.dart` — Inventaire de la machine (`system`)
+
+La sous-commande `system` est la génération habituelle avec le drapeau caché
+`--system` (`main` réécrit `system …` en `--system …`) : les options, les formats et
+la déduplication sont ceux de `--input`/`--image`, et les sources peuvent se combiner.
+`_scanHostOrExit` (`bin/sbom_generator.dart`) contrôle root (`isRootUser` : `id -u`),
+construit `HostInventory` et affiche le bilan ; le nom d'hôte devient le nom de
+document par défaut et la racine CycloneDX est de type `device`
+(`rootType` de `CycloneDxGenerator`).
+
+[cols="2,4",options="header"]
+|===
+|Membre |Rôle
+
+|`HostInventory.collect()`
+|orchestre les sources de `hostSources` ; une source en échec devient un
+avertissement sans interrompre les autres. Outils (`ToolRunner`), racine du système
+(`rootDir`) et nom d'hôte sont injectables : les tests utilisent un faux rootfs.
+
+|`OciParser.scanHostDistro` / `scanHostLanguages`
+|réutilisent l'analyse de rootfs de l'image (bases dpkg, RPM, APK ; JAR, Python, npm)
+sur `/` ; `scanHostLanguages` prend des racines de recherche (`find` sur plusieurs
+dossiers, sortie partielle acceptée si certains sont illisibles).
+
+|`parseOsRelease`, `parseGemspec`, `parseCargoCrates2`, `parseGoVersionM`,
+`parseFlatpakList`, `parseSnapList`
+|lectures pures des sorties d'outils et fichiers, testées sur des textes.
+
+|`findHostManifests`
+|parcours des racines pour les lockfiles et manifestes ; liens symboliques,
+pseudo-systèmes de fichiers, `.git`, `node_modules` ignorés ; un dossier illisible est
+signalé. Les fichiers trouvés rejoignent `packageRefs` et passent par les parseurs de
+`--input`.
+|===
+
+Deux défauts partagés avec l'analyse d'image ont été corrigés pour cet usage : les
+lignes de continuation d'un en-tête `METADATA` (`    name: …`) ne sont plus lues comme
+des en-têtes, et `RequirementsParser` ignore ce qui n'est pas une exigence PEP 508
+(prose, chemins, URL) — un parcours de `/usr` y trouve des fichiers `requirements.txt` de
+documentation.
+
+Tests : `test/unit/host_inventory_test.dart`, `test/integration/system_test.dart` (sources
+déterministes seulement : l'inventaire réel varie d'un poste à l'autre).
+
 == `lib/watch.dart` — Surveillance des nouvelles CVE (`watch`)
 
 Fonctions pures de la sous-commande `watch` ; l'orchestration est dans

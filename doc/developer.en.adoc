@@ -3702,6 +3702,47 @@ Tests: `test/unit/signature_test.dart` (arguments and statuses with a fake
 `verifyBlob`), `test/integration/cli_arguments_test.dart` ("verify" group with a
 fake `cosign` in the `PATH`).
 
+== `lib/host_inventory.dart` — Local machine inventory (`system`)
+
+The `system` subcommand is the usual generation with the hidden `--system` flag (`main`
+rewrites `system …` into `--system …`): options, formats and deduplication are those of
+`--input`/`--image`, and sources can be combined. `_scanHostOrExit`
+(`bin/sbom_generator.dart`) checks root (`isRootUser`: `id -u`), builds `HostInventory`
+and prints the summary; the host name becomes the default document name and the
+CycloneDX root has type `device` (`rootType` of `CycloneDxGenerator`).
+
+[cols="2,4",options="header"]
+|===
+|Member |Role
+
+|`HostInventory.collect()`
+|drives the `hostSources`; a failing source becomes a warning without stopping the
+others. Tools (`ToolRunner`), system root (`rootDir`) and host name are injectable: the
+tests use a fake rootfs.
+
+|`OciParser.scanHostDistro` / `scanHostLanguages`
+|reuse the image rootfs analysis (dpkg, RPM, APK databases; JAR, Python, npm) on `/`;
+`scanHostLanguages` takes search roots (`find` over several folders, partial output
+accepted when some are unreadable).
+
+|`parseOsRelease`, `parseGemspec`, `parseCargoCrates2`, `parseGoVersionM`,
+`parseFlatpakList`, `parseSnapList`
+|pure readers of tool outputs and files, tested on texts.
+
+|`findHostManifests`
+|walks the roots for lockfiles and manifests; symbolic links, pseudo file systems,
+`.git`, `node_modules` ignored; an unreadable folder is reported. Files found join
+`packageRefs` and go through the `--input` parsers.
+|===
+
+Two defects shared with image analysis were fixed for this use: continuation lines of a
+`METADATA` header (`    name: …`) are no longer read as headers, and `RequirementsParser`
+ignores what is not a PEP 508 requirement (prose, paths, URLs) — a walk of `/usr` meets
+documentation `requirements.txt` files.
+
+Tests: `test/unit/host_inventory_test.dart`, `test/integration/system_test.dart`
+(deterministic sources only: the real inventory varies from one machine to another).
+
 == `lib/watch.dart` — Watching for new CVEs (`watch`)
 
 Pure functions of the `watch` subcommand; the orchestration lives in `_runWatch`
