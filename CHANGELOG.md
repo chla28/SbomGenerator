@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-15
+
 ### Added
 - **`system`** : SBOM complet de la machine locale en une commande — paquets RPM, Debian et Alpine, Python, npm, JAR Maven, gems, binaires Go, crates cargo, Flatpak et Snap, plus les lockfiles et manifestes de projets du disque (`--scan-dir`). Composant racine de type `device` nommé d'après l'hôte, système d'exploitation d'après `/etc/os-release`. Exige root (`--allow-non-root` pour un inventaire partiel) ; `--skip` écarte des sources.
 - **`scripts/coverage.sh`** : couverture de lignes des tests avec seuils bloquants (CLI `lib/` 85 %, GUI 65 %), appelé par `release.sh`.
