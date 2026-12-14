@@ -18,8 +18,9 @@ import 'i18n.dart';
 /// options (`-i`, `-f`, `-c`), and recursive includes (`-r`).
 class RequirementsParser {
   static final _versionRe = RegExp(r'[=!<>~^]=?\s*[\w.*]+');
-  static final _extrasRe = RegExp(r'\[.*?\]');
   static final _markerRe = RegExp(r'\s*;.*$');
+  static final _specRe = RegExp(
+      r'^([A-Za-z0-9][A-Za-z0-9._-]*)\s*(\[[^\]]*\])?\s*([=!<>~(@].*)?$');
 
   List<WheelPackage> parseFile(String path) {
     final file = File(path);
@@ -52,9 +53,19 @@ class RequirementsParser {
     // Remove environment markers ("; python_version >= '3'")
     line = line.replaceAll(_markerRe, '').trim();
 
-    // Extract version constraints before stripping extras
-    final constraintMatch = _versionRe.firstMatch(line);
+    // Un fichier nommé requirements.txt trouvé par un parcours de disque peut
+    // n'être que de la prose ou des chemins : seule une ligne qui commence par
+    // un nom PEP 508 suivi (éventuellement) d'extras puis d'une contrainte est
+    // une exigence.
+    final spec = _specRe.firstMatch(line);
+    if (spec == null) return null;
+    var name = spec.group(1)!;
+
+    // Contrainte de version ; la forme `nom @ URL` n'en porte pas.
+    final rest = spec.group(3) ?? '';
     String version = '';
+    final constraintMatch =
+        rest.startsWith('@') ? null : _versionRe.firstMatch(rest);
     if (constraintMatch != null) {
       final constraint = constraintMatch.group(0)!.trim();
       // Use the pinned version if available, otherwise the first constraint
@@ -65,13 +76,6 @@ class RequirementsParser {
         version = m?.group(0) ?? '';
       }
     }
-
-    // Strip extras and version spec to get the bare name
-    var name = line
-        .replaceAll(_extrasRe, '')
-        .replaceAll(_versionRe, '')
-        .replaceAll(RegExp(r'[=!<>~^,\s]+'), '')
-        .trim();
 
     // Normalize per PEP 503
     name = name.toLowerCase().replaceAll(RegExp(r'[-_.]+'), '-');

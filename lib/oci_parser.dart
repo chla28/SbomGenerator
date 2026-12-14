@@ -995,6 +995,17 @@ class OciParser {
   /// dpkg, RPM et APK, puis JARs Maven, paquets Python et npm.
   Future<List<Package>> _scanExtractedRootfs(String fsDir, String imageRef,
       {bool verbose = false}) async {
+    final packages = await _scanDistroPackages(fsDir, imageRef, verbose: verbose);
+    packages.addAll(await _parseMavenJars(fsDir, imageRef, verbose: verbose));
+    packages
+        .addAll(await _parsePythonPackages(fsDir, imageRef, verbose: verbose));
+    packages.addAll(await _parseNpmPackages(fsDir, imageRef, verbose: verbose));
+    return packages;
+  }
+
+  /// Paquets de la distribution d'un rootfs : bases dpkg, RPM et APK.
+  Future<List<Package>> _scanDistroPackages(String fsDir, String imageRef,
+      {bool verbose = false}) async {
     final packages = <Package>[];
 
     final dpkgStatus = File('$fsDir/var/lib/dpkg/status');
@@ -1020,12 +1031,39 @@ class OciParser {
         print(tr('skopeo : base APK trouvée'));
       packages.addAll(await _parseApkInstalled(apkDb, imageRef));
     }
-
-    packages.addAll(await _parseMavenJars(fsDir, imageRef, verbose: verbose));
-    packages
-        .addAll(await _parsePythonPackages(fsDir, imageRef, verbose: verbose));
-    packages.addAll(await _parseNpmPackages(fsDir, imageRef, verbose: verbose));
     return packages;
+  }
+
+  /// Paquets de la distribution de la machine locale (`/`), sous le nom
+  /// [hostRef] : bases dpkg, RPM et APK.
+  Future<List<Package>> scanHostDistro(String hostRef,
+          {String rootDir = '', bool verbose = false}) =>
+      _scanDistroPackages(rootDir.isEmpty ? '/' : rootDir, hostRef,
+          verbose: verbose);
+
+  /// JARs Maven, paquets Python et paquets npm trouvés sous [roots] (la
+  /// machine locale n'a pas de rootfs unique à parcourir).
+  Future<List<Package>> scanHostLanguages(
+    String hostRef,
+    List<String> roots, {
+    bool maven = true,
+    bool python = true,
+    bool npm = true,
+    bool verbose = false,
+  }) async {
+    if (roots.isEmpty) return [];
+    final root = roots.first;
+    return [
+      if (maven)
+        ...await _parseMavenJars(root, hostRef,
+            verbose: verbose, roots: roots),
+      if (python)
+        ...await _parsePythonPackages(root, hostRef,
+            verbose: verbose, roots: roots),
+      if (npm)
+        ...await _parseNpmPackages(root, hostRef,
+            verbose: verbose, roots: roots),
+    ];
   }
 
   Future<void> _extractOciLayers(String ociDir, String destDir,
@@ -1272,10 +1310,14 @@ class OciParser {
   }
 
   Future<List<Package>> _parseMavenJars(String rootDir, String imageRef,
-      {bool verbose = false}) async {
-    final findResult =
-        await Process.run('find', [rootDir, '-name', '*.jar', '-type', 'f']);
-    if (findResult.exitCode != 0) return [];
+      {bool verbose = false, List<String>? roots}) async {
+    final findResult = await Process.run(
+        'find', [...(roots ?? [rootDir]), '-name', '*.jar', '-type', 'f']);
+    // find sort en erreur dès qu'un dossier est illisible : seule une sortie
+    // vide prouve qu'il n'a rien trouvé.
+    if (findResult.exitCode != 0 && (findResult.stdout as String).isEmpty) {
+      return [];
+    }
 
     final jarFiles = (findResult.stdout as String)
         .split('\n')
@@ -1400,9 +1442,9 @@ class OciParser {
   }
 
   Future<List<Package>> _parsePythonPackages(String rootDir, String imageRef,
-      {bool verbose = false}) async {
+      {bool verbose = false, List<String>? roots}) async {
     final findResult = await Process.run('find', [
-      rootDir,
+      ...(roots ?? [rootDir]),
       '-type',
       'f',
       '(',
@@ -1413,7 +1455,9 @@ class OciParser {
       '*.egg-info/PKG-INFO',
       ')',
     ]);
-    if (findResult.exitCode != 0) return [];
+    if (findResult.exitCode != 0 && (findResult.stdout as String).isEmpty) {
+      return [];
+    }
 
     final metaFiles = (findResult.stdout as String)
         .split('\n')
@@ -1439,6 +1483,9 @@ class OciParser {
       for (final rawLine in content.split('\n')) {
         if (rawLine.isEmpty)
           break; // En-têtes RFC 822 — fin à la première ligne vide
+        // Ligne de continuation d'un en-tête multiligne (licence, description) :
+        // elle peut contenir « name: … » sans être l'en-tête Name.
+        if (rawLine.startsWith(' ') || rawLine.startsWith('\t')) continue;
         final colon = rawLine.indexOf(':');
         if (colon <= 0) continue;
         final key = rawLine.substring(0, colon).trim().toLowerCase();
@@ -1485,11 +1532,11 @@ class OciParser {
   }
 
   Future<List<Package>> _parseNpmPackages(String rootDir, String imageRef,
-      {bool verbose = false}) async {
+      {bool verbose = false, List<String>? roots}) async {
     // Cherche package.json dans node_modules, un seul niveau de profondeur
     // (évite les node_modules imbriqués qui sont des dépendances de dépendances).
     final findResult = await Process.run('find', [
-      rootDir,
+      ...(roots ?? [rootDir]),
       '-type',
       'f',
       '-name',
@@ -1500,7 +1547,9 @@ class OciParser {
       '-path',
       '*/node_modules/*/node_modules/*',
     ]);
-    if (findResult.exitCode != 0) return [];
+    if (findResult.exitCode != 0 && (findResult.stdout as String).isEmpty) {
+      return [];
+    }
 
     final pkgFiles = (findResult.stdout as String)
         .split('\n')

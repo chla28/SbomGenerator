@@ -109,6 +109,10 @@ class CycloneDxGenerator {
     /// annoté (voir [LayerAnnotations]). Fixe aussi le numéro de série, pour
     /// les liens BOM-Link entre SBOM global et SBOM de couche.
     LayerAnnotations? layers,
+
+    /// Type du composant racine (`container` par défaut ; `device` pour une
+    /// machine inventoriée par `system`).
+    String rootType = 'container',
   }) {
     if (!supportedSpecVersions.contains(specVersion)) {
       throw ArgumentError(tr('specVersion non supporté : "{specVersion}" (valides : {supportedSpecVersions})', {'specVersion': specVersion, 'supportedSpecVersions': supportedSpecVersions.join(', ')}));
@@ -167,7 +171,8 @@ class CycloneDxGenerator {
           tlp: tlp,
           extraTool: citationSource,
           sdkTools: sdkTools,
-          layers: layers),
+          layers: layers,
+          rootType: rootType),
       'components': [
         if (osInfo != null) _buildOsComponent(osInfo),
         for (final pkg in packages)
@@ -211,6 +216,7 @@ class CycloneDxGenerator {
     OsInfo? osInfo,
     Map<String, String> sdkTools = const {},
     LayerAnnotations? layers,
+    String rootType = 'container',
   }) async {
     final sbom = generate(
       packages,
@@ -225,6 +231,7 @@ class CycloneDxGenerator {
       osInfo: osInfo,
       sdkTools: sdkTools,
       layers: layers,
+      rootType: rootType,
     );
     await File(outputPath)
         .writeAsString(JsonEncoder.withIndent('  ').convert(sbom));
@@ -241,6 +248,7 @@ class CycloneDxGenerator {
     String? extraTool,
     Map<String, String> sdkTools = const {},
     LayerAnnotations? layers,
+    String rootType = 'container',
   }) {
     final authorName = author ?? 'sbom_generator';
     final orgName = org ?? 'local';
@@ -288,7 +296,7 @@ class CycloneDxGenerator {
       ],
       'component': layers == null
           ? {
-              'type': 'container',
+              'type': rootType,
               'bom-ref': 'root',
               'name': name ?? 'Package Set',
               'version': '1.0',

@@ -77,6 +77,22 @@ void main() {
       expect(pkgs, hasLength(3));
     });
 
+    test('prose, chemins et URL ignorés ; formes PEP 508 conservées', () {
+      final f = _write('''
+repositories contain a file (``.hg/requires``) containing a list of
+./local/projet
+git+https://example.org/x.git
+https://example.org/x.whl
+Django == 4.2
+requests[security]>=2.0,<3.0 ; python_version > "3"
+paquet @ https://example.org/paquet.tar.gz
+vieux (>=1.0)
+''');
+      final pkgs = RequirementsParser().parseFile(f.path);
+      expect(pkgs.map((p) => '${p.name}@${p.version}'),
+          ['django@4.2', 'requests@2.0', 'paquet@', 'vieux@1.0']);
+    });
+
     test('fichier inexistant → liste vide sans exception', () {
       final pkgs = RequirementsParser().parseFile('/tmp/nonexistent_req.txt');
       expect(pkgs, isEmpty);

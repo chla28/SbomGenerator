@@ -52,6 +52,7 @@ import 'package:sbom_generator/scan_report_generator.dart';
 import 'package:sbom_generator/license_report_generator.dart';
 import 'package:sbom_generator/vuln_enrichment.dart';
 import 'package:sbom_generator/cra_report.dart';
+import 'package:sbom_generator/host_inventory.dart';
 import 'package:sbom_generator/i18n.dart';
 import 'package:sbom_generator/tool_runner.dart';
 import 'package:sbom_generator/schema_validator.dart';
@@ -173,16 +174,20 @@ Future<void> main(List<String> rawArguments) async {
     return;
   }
 
+  // Sous-commande `system` : SBOM de la machine locale (génération avec --system)
+  final generateArgs = arguments.isNotEmpty && arguments.first == 'system'
+      ? ['--system', ...arguments.skip(1)]
+      : arguments;
   if (_wantsJsonLog(arguments)) {
     _jsonLog = true;
-    await runZoned(() => _runGenerate(arguments),
+    await runZoned(() => _runGenerate(generateArgs),
         zoneSpecification: ZoneSpecification(print: (self, parent, zone, line) {
       final out = _jsonLogLine(line);
       if (out != null) parent.print(zone, out);
     }));
     return;
   }
-  await _runGenerate(arguments);
+  await _runGenerate(generateArgs);
 }
 
 /// `true` quand `--log-format json` (ou `=json`) figure dans [args].
@@ -353,6 +358,21 @@ Future<void> _runGenerate(List<String> arguments) async {
       negatable: false,
       help: tr('Signe le SBOM généré avec cosign (requiert cosign installé).\nLa clé est lue depuis les variables d\'environnement cosign standard.'),
     )
+    ..addFlag('system', negatable: false, hide: true)
+    ..addMultiOption(
+      'scan-dir',
+      help: tr('Sous-commande system : racine à parcourir pour les projets (lockfiles,\nmanifestes), les JAR et les paquets Python et npm. Répétable.\nDéfaut : /usr /opt /srv /var/www (et le dossier personnel de root).'),
+    )
+    ..addMultiOption(
+      'skip',
+      allowed: hostSources,
+      help: tr('Sous-commande system : source à ignorer. Répétable.'),
+    )
+    ..addFlag(
+      'allow-non-root',
+      negatable: false,
+      help: tr('Sous-commande system : autorise l\'exécution hors root (inventaire\npartiel, certaines bases et dossiers étant illisibles).'),
+    )
     ..addOption(
       'lang',
       allowed: ['fr', 'en'],
@@ -390,9 +410,11 @@ Future<void> _runGenerate(List<String> arguments) async {
     exit(0);
   }
 
+  final systemScan = args['system'] as bool;
   if (!args.wasParsed('input') &&
       !args.wasParsed('image') &&
-      !args.wasParsed('binary')) {
+      !args.wasParsed('binary') &&
+      !systemScan) {
     _err(tr('Au moins une source est requise : --input, --image ou --binary.'));
     _printUsage(parser);
     exit(1);
@@ -418,7 +440,9 @@ Future<void> _runGenerate(List<String> arguments) async {
   }
   final imageRef = binaryPath ?? (args['image'] as String?);
   final outputPath = args['output'] as String;
-  final docName = args['name'] as String?;
+  // Pour la machine locale, le nom d'hôte sert de nom de document par défaut.
+  final docName = (args['name'] as String?) ??
+      (systemScan ? Platform.localHostname : null);
   final verbose = args['verbose'] as bool;
   final rpmDir = args['rpm-dir'] as String?;
   final concurrencyN = () {
@@ -673,6 +697,21 @@ Future<void> _runGenerate(List<String> arguments) async {
     }
   }
 
+  // --- Inventaire de la machine locale (sous-commande system) ---
+  final hostPackages = <Package>[];
+  OsInfo? hostOs;
+  if (systemScan) {
+    final host = await _scanHostOrExit(
+      scanDirs: args['scan-dir'] as List<String>,
+      skip: (args['skip'] as List<String>).toSet(),
+      allowNonRoot: args['allow-non-root'] as bool,
+      verbose: verbose,
+    );
+    hostPackages.addAll(host.packages);
+    hostOs = host.os;
+    packageRefs.addAll(host.manifestFiles);
+  }
+
   // --- Expand manifest/lockfiles (preprocess before the main loop) ---
   final reqParser = RequirementsParser();
   final goParser = GoParser();
@@ -741,7 +780,7 @@ Future<void> _runGenerate(List<String> arguments) async {
 
   // --- Analyse OCI image ---
   final ociPackages = <Package>[];
-  OsInfo? ociOs;
+  OsInfo? ociOs = hostOs;
   if (imageRef != null) {
     // Vérifier la disponibilité de l'outil OCI
     final ociCheck = await runTool(ociTool, ['--version']);
@@ -1001,6 +1040,7 @@ Future<void> _runGenerate(List<String> arguments) async {
 
   packages.addAll(preloadedPackages);
   packages.addAll(ociPackages);
+  packages.addAll(hostPackages);
 
   // --- Deduplicate ---
   final seenRefs = <String>{};
@@ -1066,6 +1106,7 @@ Future<void> _runGenerate(List<String> arguments) async {
   final targeted = mainRefs.length +
       preloadedPackages.length +
       ociPackages.length +
+      hostPackages.length +
       nestedCount;
   print(tr('Analysés : {uniquePackages}/{targeted} paquet(s).{failedNote}{dupeNote}', {'uniquePackages': uniquePackages.length, 'targeted': targeted, 'failedNote': failedNote, 'dupeNote': dupeNote}));
 
@@ -1144,7 +1185,8 @@ Future<void> _runGenerate(List<String> arguments) async {
                 patentsByPackageName: patentMap,
                 osInfo: ociOs,
                 sdkTools: sdkVersions,
-                layers: layers);
+                layers: layers,
+                rootType: systemScan ? 'device' : 'container');
           case 'spdx':
             await SpdxGenerator().writeToFile(pkgs, deps, outPath,
                 documentName: effDocName,
@@ -1630,6 +1672,62 @@ bool _isSupportedPackageFile(String path) {
       base == 'Gemfile.lock' ||
       base == 'pubspec.lock' ||
       base == 'pubspec.yaml';
+}
+
+/// Inventaire de la machine locale (sous-commande `system`). Sans root, la
+/// plupart des bases de paquets et des dossiers de projets sont partiellement
+/// illisibles : l'inventaire serait incomplet sans que rien ne le signale.
+Future<HostScan> _scanHostOrExit({
+  required List<String> scanDirs,
+  required Set<String> skip,
+  required bool allowNonRoot,
+  required bool verbose,
+}) async {
+  final root = await isRootUser();
+  if (!root) {
+    if (!allowNonRoot) {
+      _err(tr('La sous-commande system exige les droits root pour un inventaire complet (bases de paquets, dossiers protégés). Relancer avec sudo, ou ajouter --allow-non-root pour un inventaire partiel.'));
+      exit(1);
+    }
+    stderr.writeln('Warning: ${tr('--allow-non-root : inventaire partiel, certains dossiers et fichiers ne seront pas lisibles.')}');
+  }
+  final home = Platform.environment['HOME'];
+  final hostname = Platform.localHostname;
+  print(tr('Inventaire de la machine {hostname}…', {'hostname': hostname}));
+  final inventory = HostInventory(
+    skip: skip,
+    scanDirs: scanDirs.isNotEmpty
+        ? scanDirs
+        : defaultHostScanDirs(home: home, isRoot: root),
+    verbose: verbose,
+    home: home,
+    // Archives et JAR sont couverts par les paquets installés et la recherche
+    // des JAR : les relire ici créerait des doublons.
+    isManifest: (p) =>
+        _isSupportedPackageFile(p) &&
+        !p.endsWith('.rpm') &&
+        !p.endsWith('.deb') &&
+        !p.endsWith('.whl') &&
+        !p.endsWith('.zip') &&
+        !_isJar(p) &&
+        !_isTar(p),
+  );
+  final scan = await inventory.collect();
+  // Les dossiers illisibles sont nombreux hors root : on n'en détaille que
+  // quelques-uns sans --verbose.
+  final shown = verbose ? scan.warnings.length : 5;
+  for (final w in scan.warnings.take(shown)) {
+    stderr.writeln('⚠  $w');
+  }
+  if (scan.warnings.length > shown) {
+    stderr.writeln('⚠  ${tr('… et {n} autre(s) avertissement(s) (--verbose pour tout afficher)', {'n': scan.warnings.length - shown})}');
+  }
+  print(tr('{packages} paquet(s) installé(s) et {files} fichier(s) de projet trouvés sur {hostname}.', {
+    'packages': scan.packages.length,
+    'files': scan.manifestFiles.length,
+    'hostname': hostname,
+  }));
+  return scan;
 }
 
 /// Le préfixe `Error:` est lu par la GUI (coloration, erreur fatale) : jamais
@@ -5074,5 +5172,5 @@ void _printValidateUsage(ArgParser parser) {
 }
 
 void _printUsage(ArgParser parser) {
-  stdout.writeln(tr('sbom_generator – Génère un SBOM à partir d\'une liste de paquets ou d\'une image de conteneur OCI.\n\nUsage:\n  dart run bin/sbom_generator.dart --input <file> [options]\n  dart run bin/sbom_generator.dart --image <ref>  [options]\n  dart run bin/sbom_generator.dart --image <ref> --input <file> [options]\n  dart run bin/sbom_generator.dart --binary <fichier> [options]\n\n{usage}\n\nFormat du fichier d\'entrée (--input) :\n  Une référence de paquet par ligne. Les lignes commençant par # sont ignorées.\n  Les références peuvent être mélangées :\n    • RPM : nom de paquet installé/NEVRA, ou chemin vers un fichier .rpm\n    • Wheel Python : chemin vers un fichier .whl\n    • Archive source : chemin vers un .tar, .tar.gz ou .tgz\n        - sdist Python (PKG-INFO présent) → PURL pkg:pypi/…\n        - Archive générique (sans métadonnées) → PURL pkg:generic/…\n    • Debian : chemin vers un fichier .deb\n    • requirements.txt : chemin vers un fichier de dépendances pip\n    • Manifestes/lockfiles : go.sum, go.mod, package-lock.json, yarn.lock,\n      pnpm-lock.yaml, Cargo.lock, composer.lock, Gemfile.lock,\n      uv.lock, poetry.lock, pdm.lock, Package.resolved, packages.lock.json,\n      *.deps.json, *.csproj, pom.xml, pubspec.lock, pubspec.yaml\n\nFormats d\'image OCI (--image) :\n    • Registre  : nginx:latest  ubuntu:22.04  myregistry.io/app@sha256:…\n    • Archive   : /chemin/image.tar        (docker save / skopeo docker-archive)\n    • OCI layout: /chemin/vers/oci_dir/    (dossier contenant index.json)\n\nExamples:\n  # CycloneDX depuis une image Docker Hub (via syft, défaut)\n  dart run bin/sbom_generator.dart --image nginx:latest -o nginx.cdx.json\n\n  # SPDX 2.3 depuis une archive tar, backend trivy\n  dart run bin/sbom_generator.dart --image ./ubuntu.tar --oci-tool trivy -f spdx -o sbom.spdx.json\n\n  # OCI layout directory, backend skopeo\n  dart run bin/sbom_generator.dart --image ./oci_layout/ --oci-tool skopeo -o sbom.cdx.json\n\n  # CycloneDX depuis une image Docker Hub, backend cdxgen\n  dart run bin/sbom_generator.dart --image nginx:latest --oci-tool cdxgen -o nginx.cdx.json\n\n  # Un SBOM par couche de l\'image (delta), en plus du global\n  dart run bin/sbom_generator.dart --image ./app.tar --per-layer -o out/app\n  dart run bin/sbom_generator.dart --image ./app.tar --per-layer --layer-mode rootfs -o out/app\n\n  # Combiner image OCI + liste de paquets supplémentaires\n  dart run bin/sbom_generator.dart --image nginx:latest -i extra_pkgs.txt -o sbom.cdx.json\n\n  # Multi-format en un seul passage\n  dart run bin/sbom_generator.dart --image nginx:latest -f cyclonedx,spdx,markdown -o sbom\n\n  # Depuis un fichier de paquets (mode classique)\n  dart run bin/sbom_generator.dart -i packages.txt -o sbom.cdx.json\n\n  # Binaire lié statiquement (ex. exécutable Go) — dépendances embarquées\n  # lues via syft (buildinfo Go / classifieur générique), sans dépôt/registre\n  dart run bin/sbom_generator.dart --binary /usr/local/bin/mon-app -o app.cdx.json\n', {'usage': parser.usage}));
+  stdout.writeln(tr('sbom_generator – Génère un SBOM à partir d\'une liste de paquets ou d\'une image de conteneur OCI.\n\nUsage:\n  dart run bin/sbom_generator.dart --input <file> [options]\n  dart run bin/sbom_generator.dart --image <ref>  [options]\n  dart run bin/sbom_generator.dart --image <ref> --input <file> [options]\n  dart run bin/sbom_generator.dart --binary <fichier> [options]\n  dart run bin/sbom_generator.dart system [options]   # SBOM de la machine (root)\n\n{usage}\n\nFormat du fichier d\'entrée (--input) :\n  Une référence de paquet par ligne. Les lignes commençant par # sont ignorées.\n  Les références peuvent être mélangées :\n    • RPM : nom de paquet installé/NEVRA, ou chemin vers un fichier .rpm\n    • Wheel Python : chemin vers un fichier .whl\n    • Archive source : chemin vers un .tar, .tar.gz ou .tgz\n        - sdist Python (PKG-INFO présent) → PURL pkg:pypi/…\n        - Archive générique (sans métadonnées) → PURL pkg:generic/…\n    • Debian : chemin vers un fichier .deb\n    • requirements.txt : chemin vers un fichier de dépendances pip\n    • Manifestes/lockfiles : go.sum, go.mod, package-lock.json, yarn.lock,\n      pnpm-lock.yaml, Cargo.lock, composer.lock, Gemfile.lock,\n      uv.lock, poetry.lock, pdm.lock, Package.resolved, packages.lock.json,\n      *.deps.json, *.csproj, pom.xml, pubspec.lock, pubspec.yaml\n\nFormats d\'image OCI (--image) :\n    • Registre  : nginx:latest  ubuntu:22.04  myregistry.io/app@sha256:…\n    • Archive   : /chemin/image.tar        (docker save / skopeo docker-archive)\n    • OCI layout: /chemin/vers/oci_dir/    (dossier contenant index.json)\n\nExamples:\n  # CycloneDX depuis une image Docker Hub (via syft, défaut)\n  dart run bin/sbom_generator.dart --image nginx:latest -o nginx.cdx.json\n\n  # SPDX 2.3 depuis une archive tar, backend trivy\n  dart run bin/sbom_generator.dart --image ./ubuntu.tar --oci-tool trivy -f spdx -o sbom.spdx.json\n\n  # OCI layout directory, backend skopeo\n  dart run bin/sbom_generator.dart --image ./oci_layout/ --oci-tool skopeo -o sbom.cdx.json\n\n  # CycloneDX depuis une image Docker Hub, backend cdxgen\n  dart run bin/sbom_generator.dart --image nginx:latest --oci-tool cdxgen -o nginx.cdx.json\n\n  # Un SBOM par couche de l\'image (delta), en plus du global\n  dart run bin/sbom_generator.dart --image ./app.tar --per-layer -o out/app\n  dart run bin/sbom_generator.dart --image ./app.tar --per-layer --layer-mode rootfs -o out/app\n\n  # Combiner image OCI + liste de paquets supplémentaires\n  dart run bin/sbom_generator.dart --image nginx:latest -i extra_pkgs.txt -o sbom.cdx.json\n\n  # Multi-format en un seul passage\n  dart run bin/sbom_generator.dart --image nginx:latest -f cyclonedx,spdx,markdown -o sbom\n\n  # Depuis un fichier de paquets (mode classique)\n  dart run bin/sbom_generator.dart -i packages.txt -o sbom.cdx.json\n\n  # Binaire lié statiquement (ex. exécutable Go) — dépendances embarquées\n  # lues via syft (buildinfo Go / classifieur générique), sans dépôt/registre\n  dart run bin/sbom_generator.dart --binary /usr/local/bin/mon-app -o app.cdx.json\n', {'usage': parser.usage}));
 }
