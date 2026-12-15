@@ -956,6 +956,9 @@ sudo ./sbom_generator system -f cyclonedx,spdx3 -o machine
 |`flatpak`, `snap`
 |`flatpak list` and `snap list` (`pkg:generic` PURL, these ecosystems have no PURL type)
 
+|`binaries`
+|ELF executables dropped by hand in `/usr/local/bin`, `/usr/local/sbin`, `~/.local/bin` and `~/bin`: one `pkg:generic` component per binary, identified by its SHA-256/512 digest (never executed), plus the modules of a Go binary (`go version -m`)
+
 |`disk`
 |project lockfiles and manifests (`package-lock.json`, `Cargo.lock`, `pom.xml`, `requirements.txt`, `go.sum`, `pubspec.lock`…) found under the roots, read by the same parsers as `--input`
 |===

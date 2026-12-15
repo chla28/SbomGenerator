@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- **`system`: RPM package dependencies**: the `requires`/`provides` of the machine's RPM database (and of rootfs-scanned images) now feed the dependency graph; over 24,000 relations on a Fedora desktop instead of none.
+- **`system`: `binaries` source**: ELF executables installed outside the package manager (`/usr/local/bin`, `~/.local/bin`…), identified by digest, with the modules of Go binaries.
+
 ## [1.14.0] - 2026-12-15
 
 ### Added
