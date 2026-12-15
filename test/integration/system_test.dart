@@ -18,7 +18,7 @@ void main() {
 
   final isRoot = Process.runSync('id', ['-u']).stdout.toString().trim() == '0';
   const onlyDisk = [
-    '--skip', 'distro,python,npm,maven,gem,go,cargo,flatpak,snap', //
+    '--skip', 'distro,python,npm,maven,gem,go,cargo,flatpak,snap,binaries', //
   ];
 
   void project() {
@@ -79,11 +79,52 @@ void main() {
   test('aucune source utile : message clair', () async {
     final r = await cli([
       'system', '--allow-non-root',
-      '--skip', 'distro,python,npm,maven,gem,go,cargo,flatpak,snap,disk',
+      '--skip', 'distro,python,npm,maven,gem,go,cargo,flatpak,snap,binaries,disk',
       '-o', '${tmp.path}/vide', //
     ]);
     expect(r.exitCode, isNot(0));
     expect('${r.stdout}${r.stderr}', contains('Aucun'));
+  });
+
+  test('rpm : les dépendances entre paquets sont résolues', () async {
+    // Faux rpm : « app » exige libfoo.so, fourni par « libfoo » ; rpmlib(…)
+    // est ignoré. Séparateurs de contrôle identiques à ceux de la requête.
+    final root = Directory('${tmp.path}/root')..createSync();
+    File('${root.path}/usr/lib/sysimage/rpm/rpmdb.sqlite')
+        .createSync(recursive: true);
+    File('${root.path}/etc/os-release')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('ID=fedora\nVERSION_ID=44\n');
+    final bin = Directory('${tmp.path}/fakebin')..createSync();
+    const fs = '\x1f', ls = '\x1d', rs = '\x1e';
+    String rec(String n, String req, String prov) =>
+        '$n${fs}1.0${fs}1${fs}x86_64${fs}MIT${fs}V${fs}u${fs}résumé | avec barre$fs'
+        '$req$fs$prov$rs';
+    final out = rec('app', 'libfoo.so$ls' 'rpmlib(X)$ls', '') +
+        rec('libfoo', '', 'libfoo.so$ls');
+    File('${tmp.path}/rpm.out').writeAsStringSync(out);
+    File('${bin.path}/rpm')
+      ..writeAsStringSync("#!/bin/sh\ncat '${tmp.path}/rpm.out'\n")
+      ..createSync();
+    Process.runSync('chmod', ['+x', '${bin.path}/rpm']);
+    final o = '${tmp.path}/r';
+    final r = await Process.run(
+      'dart',
+      [
+        'run', 'bin/sbom_generator.dart', '--lang', 'fr',
+        '--rootfs', root.path, '-o', o, //
+      ],
+      environment: {
+        'PATH':
+            '${bin.path}:${File(Platform.resolvedExecutable).parent.path}:/usr/bin:/bin',
+      },
+    );
+    expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
+    final doc = jsonDecode(File('$o.cdx.json').readAsStringSync()) as Map;
+    final deps = (doc['dependencies'] as List)
+        .where((d) => (d as Map)['ref'].toString() == 'pkg-oci-rpm-app-1.0')
+        .single as Map;
+    expect(deps['dependsOn'].toString(), contains('pkg-oci-rpm-libfoo-1.0'));
   });
 
   group('--containers', () {

@@ -730,7 +730,7 @@ Future<void> _runGenerate(List<String> arguments) async {
     final root = await HostInventory(
       rootDir: rootfsDir,
       scanDirs: [rootfsDir],
-      skip: {'gem', 'go', 'cargo', 'flatpak', 'snap', 'disk'},
+      skip: {'gem', 'go', 'cargo', 'flatpak', 'snap', 'binaries', 'disk'},
       ref: 'rootfs:${docName ?? 'conteneur'}',
       isManifest: (_) => false,
     ).collect();

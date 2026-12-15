@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'hash_utils.dart';
 import 'i18n.dart';
 import 'models.dart';
 import 'oci_parser.dart';
@@ -17,6 +18,7 @@ const hostSources = [
   'cargo',
   'flatpak',
   'snap',
+  'binaries', // exécutables ELF installés hors gestionnaire de paquets
   'disk', // lockfiles et manifestes de projets
 ];
 
@@ -242,6 +244,23 @@ List<String> defaultHostScanDirs({String? home, bool isRoot = false}) => [
       if (isRoot && home != null && home.isNotEmpty) home,
     ];
 
+/// Au-delà, hacher un binaire coûte plus qu'il n'apporte.
+const _maxHashedBinary = 256 * 1024 * 1024;
+
+/// Vrai si le fichier commence par la signature ELF (`\x7fELF`).
+bool _isElf(File f) {
+  try {
+    final raf = f.openSync();
+    try {
+      return raf.readSync(4).join(',') == '127,69,76,70';
+    } finally {
+      raf.closeSync();
+    }
+  } on FileSystemException {
+    return false;
+  }
+}
+
 class HostInventory {
   /// Sources à ignorer (voir [hostSources]).
   final Set<String> skip;
@@ -327,6 +346,7 @@ class HostInventory {
             ['list', '--columns=application,version,branch,arch,origin'],
             parseFlatpakList));
     await source('snap', () => _fromTool('snap', ['list'], parseSnapList));
+    await source('binaries', _binaries);
 
     var manifests = <String>[];
     if (want('disk')) {
@@ -417,6 +437,59 @@ class HostInventory {
       for (final f in bin.listSync().whereType<File>()) {
         final v = await run('go', ['version', '-m', f.path]);
         if (v.exitCode != 0) continue; // pas un binaire Go
+        for (final p in parseGoVersionM('${v.stdout}')) {
+          if (seen.add('${p.name}@${p.version}')) out.add(p);
+        }
+      }
+    }
+    return out;
+  }
+
+  /// Exécutables ELF posés à la main (`/usr/local`, `~/.local/bin`, `~/bin`) :
+  /// ni rpm ni dpkg ne les connaissent, aucun SBOM ne les verrait sinon.
+  /// Seul le condensat les identifie — on n'exécute jamais un binaire inconnu
+  /// pour lui demander sa version. Les modules d'un binaire Go sont lus en plus.
+  Future<List<Package>> _binaries() async {
+    final dirs = [
+      '/usr/local/bin',
+      '/usr/local/sbin',
+      if (home != null && home!.isNotEmpty) ...['$home/.local/bin', '$home/bin'],
+    ];
+    final out = <Package>[];
+    final seen = <String>{};
+    for (final dir in dirs) {
+      final d = Directory(dir);
+      if (!d.existsSync()) continue;
+      final List<FileSystemEntity> entries;
+      try {
+        entries = d.listSync(followLinks: false);
+      } on FileSystemException {
+        continue;
+      }
+      for (final f in entries.whereType<File>()) {
+        if (!_isElf(f)) continue;
+        final name = f.path.split('/').last;
+        final hashes = f.lengthSync() > _maxHashedBinary
+            ? const <PackageHash>[]
+            : hashLocalFile(f.path);
+        final bin = WheelPackage(
+          name: name,
+          version: '',
+          license: '',
+          url: '',
+          summary: tr('Binaire hors gestionnaire de paquets : {path}',
+              {'path': f.path}),
+          vendor: '',
+          arch: 'any',
+          sourceRef: 'host',
+          hashes: hashes,
+          requires: const [],
+          provides: [name],
+          packageType: 'generic',
+        );
+        if (seen.add(bin.bomRef)) out.add(bin);
+        final v = await run('go', ['version', '-m', f.path]);
+        if (v.exitCode != 0) continue; // pas un binaire Go (ou go absent)
         for (final p in parseGoVersionM('${v.stdout}')) {
           if (seen.add('${p.name}@${p.version}')) out.add(p);
         }

@@ -1356,6 +1356,7 @@ const Map<String, String> catalogEn = {
   'action inconnue « {action} » (prepare, export, import, status).':
       'unknown action "{action}" (prepare, export, import, status).',
   'dossier illisible ignoré : {dir}': 'unreadable folder skipped: {dir}',
+  'Binaire hors gestionnaire de paquets : {path}': 'Binary outside the package manager: {path}',
   'source {name} en échec : {e}': 'source {name} failed: {e}',
   'Sous-commande system : racine à parcourir pour les projets (lockfiles,\nmanifestes), les JAR et les paquets Python et npm. Répétable.\nDéfaut : /usr /opt /srv /var/www (et le dossier personnel de root).':
       'system subcommand: root to scan for projects (lockfiles, manifests), JARs and\nPython and npm packages. Repeatable.\nDefault: /usr /opt /srv /var/www (and root\'s home folder).',

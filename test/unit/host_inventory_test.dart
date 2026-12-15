@@ -210,6 +210,25 @@ Description: retiré
       expect(scan.warnings, isEmpty);
     });
 
+    test('binaires hors gestionnaire : ELF haché, script ignoré, modules Go',
+        () async {
+      final bin = Directory('${tmp.path}/home/.local/bin')
+        ..createSync(recursive: true);
+      File('${bin.path}/outil').writeAsBytesSync([0x7f, 0x45, 0x4c, 0x46, 1, 2]);
+      File('${bin.path}/script').writeAsStringSync('#!/bin/sh\necho\n');
+      final scan = await inventory({
+        'go version -m':
+            'x\tpath\tx\n\tdep\tgithub.com/spf13/cobra\tv1.8.0\th1:abc\n',
+      }, skip: {'distro', 'disk'}).collect();
+      final names = scan.packages.map((p) => p.name).toList();
+      expect(names, contains('outil'));
+      expect(names, isNot(contains('script')));
+      expect(names, contains('github.com/spf13/cobra'));
+      final outil = scan.packages.firstWhere((p) => p.name == 'outil');
+      expect(outil.purl, startsWith('pkg:generic/outil'));
+      expect(outil.hashes.map((h) => h.alg), contains('SHA-256'));
+    });
+
     test('--skip : une source ignorée n\'est pas interrogée', () async {
       final called = <String>[];
       final inv = HostInventory(
@@ -230,7 +249,7 @@ Description: retiré
 
     test('outils absents : aucune erreur, listes vides', () async {
       final scan =
-          await inventory({}, skip: {'distro', 'disk'}, scanDirs: [tmp.path])
+          await inventory({}, skip: {'distro', 'binaries', 'disk'}, scanDirs: [tmp.path])
               .collect();
       expect(scan.packages, isEmpty);
       expect(scan.warnings, isEmpty);

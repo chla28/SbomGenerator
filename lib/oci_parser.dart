@@ -1246,8 +1246,13 @@ class OciParser {
 
   Future<List<Package>> _parseRpmRoot(String rootDir, String imageRef,
       {bool verbose = false}) async {
-    const queryFormat =
-        r'%{NAME}|%{VERSION}|%{RELEASE}|%{ARCH}|%{LICENSE}|%{VENDOR}|%{URL}|%{SUMMARY}\n';
+    // Séparateurs de contrôle (champ, élément de liste, enregistrement) : un
+    // résumé ou une licence peut contenir `|`, jamais ces caractères. Les
+    // listes requires/provides alimentent le graphe de dépendances.
+    const fs = '\x1f', ls = '\x1d', rs = '\x1e';
+    const queryFormat = '%{NAME}$fs%{VERSION}$fs%{RELEASE}$fs%{ARCH}$fs'
+        '%{LICENSE}$fs%{VENDOR}$fs%{URL}$fs%{SUMMARY}$fs'
+        '[%{REQUIRENAME}$ls]$fs[%{PROVIDENAME}$ls]$rs';
 
     // Détecter l'emplacement exact de la base RPM.
     // IMPORTANT : rpm --root + --dbpath absolu combine les deux chemins (bug),
@@ -1286,9 +1291,9 @@ class OciParser {
     }
 
     final packages = <Package>[];
-    for (final line in (result.stdout as String).split('\n')) {
-      final parts = line.split('|');
-      if (parts.length < 8) continue;
+    for (final record in (result.stdout as String).split(rs)) {
+      final parts = record.trim().split(fs);
+      if (parts.length < 10) continue;
       final name = parts[0].trim();
       if (name.isEmpty || name == 'gpg-pubkey') continue;
       packages.add(OciPackage(
@@ -1301,13 +1306,20 @@ class OciParser {
         arch: parts[3].trim(),
         sourceRef: imageRef,
         imageRef: imageRef,
-        requires: [],
-        provides: [name],
+        requires: _splitCaps(parts[8], ls),
+        provides: {name, ..._splitCaps(parts[9], ls)}.toList(),
         packageType: 'rpm',
       ));
     }
     return packages;
   }
+
+  /// Découpe une liste de capacités RPM ; écarte les `rpmlib(...)` internes,
+  /// fournis par rpm lui-même et jamais par un paquet installé.
+  List<String> _splitCaps(String raw, String sep) => [
+        for (final c in raw.split(sep))
+          if (c.trim().isNotEmpty && !c.startsWith('rpmlib(')) c.trim()
+      ];
 
   Future<List<Package>> _parseMavenJars(String rootDir, String imageRef,
       {bool verbose = false, List<String>? roots}) async {
