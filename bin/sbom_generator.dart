@@ -1420,15 +1420,26 @@ Future<void> _scanContainers({
   required bool verbose,
 }) async {
   print(tr('Recherche des images et conteneurs (podman, docker)…'));
-  final found = await listContainers();
-  if (found.isEmpty) {
+  // Root lit aussi les comptes qui ont un stockage de conteneurs (moteur lancé
+  // sous leur identité) ; les autres utilisateurs ne voient que le leur.
+  final scans = await listAllContainers(allAccounts: await isRootUser());
+  for (final scan in scans) {
+    for (final w in scan.warnings) {
+      stderr.writeln('⚠  $w');
+    }
+  }
+  if (scans.every((s) => s.isEmpty)) {
     print(tr('Aucune image ni conteneur en cours trouvé.'));
     return;
   }
-  print(tr('{images} image(s) locale(s), {running} conteneur(s) en cours.', {
-    'images': found.images.length,
-    'running': found.running.length,
-  }));
+  final multi = scans.length > 1;
+  for (final scan in scans) {
+    print(tr('{account}{images} image(s) locale(s), {running} conteneur(s) en cours.', {
+      'account': multi ? '[${scan.access.isSelf ? tr('compte courant') : scan.access.user}] ' : '',
+      'images': scan.images.length,
+      'running': scan.running.length,
+    }));
+  }
 
   List<String> common(String out, String name) => [
         '--lang',
@@ -1446,9 +1457,9 @@ Future<void> _scanContainers({
       ];
 
   var failed = 0;
-  Future<void> analyze(String kind, String name, Directory work,
-      List<String> sourceArgs) async {
-    final out = '$outBase.$kind-${containerFileName(name)}';
+  Future<void> analyze(
+      String base, String kind, String name, List<String> sourceArgs) async {
+    final out = '$base.$kind-${containerFileName(name)}';
     final self = _selfCommand();
     final r = await Process.run(
         self.first, [...self.skip(1), ...sourceArgs, ...common(out, name)]);
@@ -1461,37 +1472,46 @@ Future<void> _scanContainers({
     }
   }
 
-  for (final image in found.images) {
-    final work = await Directory.systemTemp.createTemp('sbom_image_');
-    try {
-      print(tr('Image {label}…', {'label': image.label}));
-      final tar = '${work.path}/image.tar';
-      final err = await saveImage(image, tar);
-      if (err != null) {
-        failed++;
-        stderr.writeln('⚠  ${tr('image {label} : export impossible : {err}', {'label': image.label, 'err': err})}');
-        continue;
-      }
-      await analyze('image', image.label, work,
-          ['--image', tar, '--oci-tool', ociTool]);
-    } finally {
-      await work.delete(recursive: true);
-    }
-  }
+  for (final scan in scans) {
+    // Les fichiers d'un autre compte portent son nom : <base>.<compte>.image-…
+    final base = scan.access.isSelf
+        ? outBase
+        : '$outBase.${containerFileName(scan.access.user!)}';
+    final who = scan.access.isSelf ? '' : '[${scan.access.user}] ';
 
-  for (final c in found.running) {
-    final work = await Directory.systemTemp.createTemp('sbom_container_');
-    try {
-      print(tr('Conteneur {name} ({image})…', {'name': c.name, 'image': c.image}));
-      final err = await exportContainerRootfs(c, work);
-      if (err != null) {
-        failed++;
-        stderr.writeln('⚠  ${tr('conteneur {name} : export impossible : {err}', {'name': c.name, 'err': err})}');
-        continue;
+    for (final image in scan.images) {
+      final work = await Directory.systemTemp.createTemp('sbom_image_');
+      try {
+        print('$who${tr('Image {label}…', {'label': image.label})}');
+        final tar = '${work.path}/image.tar';
+        final err = await saveImage(image, tar);
+        if (err != null) {
+          failed++;
+          stderr.writeln('⚠  $who${tr('image {label} : export impossible : {err}', {'label': image.label, 'err': err})}');
+          continue;
+        }
+        await analyze(base, 'image', image.label,
+            ['--image', tar, '--oci-tool', ociTool]);
+      } finally {
+        await work.delete(recursive: true);
       }
-      await analyze('container', c.name, work, ['--rootfs', '${work.path}/rootfs']);
-    } finally {
-      await work.delete(recursive: true);
+    }
+
+    for (final c in scan.running) {
+      final work = await Directory.systemTemp.createTemp('sbom_container_');
+      try {
+        print('$who${tr('Conteneur {name} ({image})…', {'name': c.name, 'image': c.image})}');
+        final err = await exportContainerRootfs(c, work);
+        if (err != null) {
+          failed++;
+          stderr.writeln('⚠  $who${tr('conteneur {name} : export impossible : {err}', {'name': c.name, 'err': err})}');
+          continue;
+        }
+        await analyze(
+            base, 'container', c.name, ['--rootfs', '${work.path}/rootfs']);
+      } finally {
+        await work.delete(recursive: true);
+      }
     }
   }
   if (failed > 0) {

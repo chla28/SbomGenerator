@@ -1380,8 +1380,6 @@ const Map<String, String> catalogEn = {
       'Looking for images and containers (podman, docker)…',
   'Aucune image ni conteneur en cours trouvé.':
       'No image or running container found.',
-  '{images} image(s) locale(s), {running} conteneur(s) en cours.':
-      '{images} local image(s), {running} running container(s).',
   '{kind} {name} : analyse en échec (code {code})':
       '{kind} {name}: analysis failed (code {code})',
   'Image {label}…': 'Image {label}…',
@@ -1391,4 +1389,11 @@ const Map<String, String> catalogEn = {
   'conteneur {name} : export impossible : {err}':
       'container {name}: export failed: {err}',
   '{n} analyse(s) de conteneur en échec.': '{n} container analysis(es) failed.',
+  '{user} : {dir} absent (pas de session) — conteneurs en cours non visibles':
+      '{user}: {dir} missing (no session) — running containers not visible',
+  'runuser introuvable : les conteneurs des autres comptes ({users}) ne sont pas lus':
+      'runuser not found: containers of the other accounts ({users}) are not read',
+  '{account}{images} image(s) locale(s), {running} conteneur(s) en cours.':
+      '{account}{images} local image(s), {running} running container(s).',
+  'compte courant': 'current account',
 };

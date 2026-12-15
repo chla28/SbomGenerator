@@ -107,7 +107,7 @@ case "\$1" in
   --version) echo podman ;;
   images) ;;
   ps) printf 'abc123\\tdemo\\tlocalhost/demo:1\\n' ;;
-  export) tar -cf "\$3" -C '${fixture.path}' . ;;
+  export) tar -cf - -C '${fixture.path}' . ;;
 esac
 """);
       File('$bin/docker').writeAsStringSync('#!/bin/sh\nexit 127\n');
