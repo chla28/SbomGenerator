@@ -12,8 +12,8 @@ concurrency:
 
 env:
   # Same SDKs as the development machine (Flutter ships its own Dart SDK).
-  DART_VERSION: "3.13.4"
-  FLUTTER_VERSION: "3.47.5"
+  DART_VERSION: "3.14.3"
+  FLUTTER_VERSION: "3.50.3"
 
 # Note on language: test names and assertions are in French, like the rest of
 # the project. They only compare strings produced by the project itself, never
