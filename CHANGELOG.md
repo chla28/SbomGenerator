@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.15.0] - 2026-12-15
+
 ### Added
 - **`system` : dépendances entre paquets RPM** : les `requires`/`provides` de la base RPM de la machine (et des images analysées par rootfs) alimentent le graphe de dépendances ; plus de 24 000 relations sur un poste Fedora, au lieu de zéro.
 - **`system` : source `binaries`** : exécutables ELF installés hors gestionnaire (`/usr/local/bin`, `~/.local/bin`…), identifiés par leur condensat, avec les modules des binaires Go.

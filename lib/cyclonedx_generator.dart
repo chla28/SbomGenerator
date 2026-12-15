@@ -258,7 +258,7 @@ class CycloneDxGenerator {
         'type': 'application',
         'bom-ref': 'tool-sbom_generator',
         'name': 'sbom_generator',
-        'version': '1.14.0',
+        'version': '1.15.0',
       }
     ];
     if (extraTool != null && extraTool != 'sbom_generator') {
