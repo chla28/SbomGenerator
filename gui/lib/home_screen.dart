@@ -13,6 +13,7 @@ import 'models/sbom_result.dart';
 import 'services/sbom_runner.dart';
 import 'services/session_store.dart';
 import 'services/settings_service.dart';
+import 'widgets/command_palette.dart';
 import 'widgets/config_panel.dart';
 import 'widgets/help_viewer.dart';
 import 'widgets/pdf_report.dart' show kGuiVersion;
@@ -73,7 +74,36 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _config = widget.initialConfig ?? SbomConfig();
+    // Sans SBOM demandé en ligne de commande, on rouvre la dernière génération.
+    if (widget.initialSbom == null) _reopenLastOutputs();
   }
+
+  /// Rend à tous les onglets les fichiers de la dernière génération réussie,
+  /// ceux qui existent encore, et affiche « Résultats ».
+  Future<void> _reopenLastOutputs() async {
+    final saved = await SettingsService.loadLastOutputs();
+    final files = [
+      for (final f in saved)
+        if (File(f.path).existsSync()) OutputFile(path: f.path, size: f.size),
+    ];
+    if (!mounted || files.isEmpty || _outputFiles.isNotEmpty || _isBusy) return;
+    setState(() {
+      _outputFiles = files;
+      _logLines = [
+        tr('Dernière génération rouverte : {count} fichier(s).', {
+          'count': files.length,
+        }),
+        for (final f in files) '  ${f.path}',
+      ];
+    });
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _resultsKey.currentState?.selectTab(1),
+    );
+  }
+
+  void _rememberOutputs() => SettingsService.saveLastOutputs([
+    for (final f in _outputFiles) (path: f.path, size: f.size),
+  ]);
 
   void _saveSettings() => SettingsService.saveConfig(_config);
 
@@ -162,6 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         : tr('Génération échouée (exit {code})', {'code': exitCode});
                   }
                 });
+                if (exitCode == 0) _rememberOutputs();
                 if (exitCode == 0 && postProcess) {
                   if (_config.generatePdf) {
                     String? adocPath;
@@ -224,6 +255,7 @@ class _HomeScreenState extends State<HomeScreen> {
           _outputFiles.add(OutputFile(path: pdfPath, size: sizeStr));
           _logLines.add('PDF written → $pdfPath  ($sizeStr)');
         });
+        _rememberOutputs();
       } else {
         final stderr = (result.stderr as String).trim();
         setState(() {
@@ -288,6 +320,56 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Raccourcis clavier globaux (voir [_showShortcuts]).
+  static const _digits = [
+    LogicalKeyboardKey.digit1,
+    LogicalKeyboardKey.digit2,
+    LogicalKeyboardKey.digit3,
+    LogicalKeyboardKey.digit4,
+    LogicalKeyboardKey.digit5,
+    LogicalKeyboardKey.digit6,
+    LogicalKeyboardKey.digit7,
+    LogicalKeyboardKey.digit8,
+    LogicalKeyboardKey.digit9,
+  ];
+
+  /// Palette de commandes : onglets (masqués compris) et actions globales.
+  void _openPalette() {
+    final results = _resultsKey.currentState;
+    if (results == null) return;
+    showCommandPalette(context, [
+      PaletteEntry(
+        title: tr('Lancer la génération'),
+        subtitle: tr('Action'),
+        icon: Icons.play_arrow,
+        shortcut: 'Ctrl+Entrée',
+        run: () => _configKey.currentState?.triggerRun(),
+      ),
+      if (_isRunning)
+        PaletteEntry(
+          title: tr('Arrêter l\'exécution en cours'),
+          subtitle: tr('Action'),
+          icon: Icons.stop,
+          shortcut: 'Échap',
+          run: _stopScan,
+        ),
+      ...results.paletteEntries(),
+      PaletteEntry(
+        title: tr('Ouvrir l\'aide'),
+        subtitle: tr('Action'),
+        icon: Icons.help_outline,
+        shortcut: 'F1',
+        run: () => _showHelp(context),
+      ),
+      PaletteEntry(
+        title: tr('Raccourcis clavier'),
+        subtitle: tr('Action'),
+        icon: Icons.keyboard_outlined,
+        shortcut: 'Ctrl+/',
+        run: () => _showShortcuts(context),
+      ),
+    ]);
+  }
+
   Map<ShortcutActivator, VoidCallback> _shortcutBindings(
     BuildContext context,
   ) => {
@@ -303,19 +385,14 @@ class _HomeScreenState extends State<HomeScreen> {
         _resultsKey.currentState?.moveTab(1),
     const SingleActivator(LogicalKeyboardKey.pageUp, control: true): () =>
         _resultsKey.currentState?.moveTab(-1),
-    for (final (i, key) in [
-      LogicalKeyboardKey.digit1,
-      LogicalKeyboardKey.digit2,
-      LogicalKeyboardKey.digit3,
-      LogicalKeyboardKey.digit4,
-      LogicalKeyboardKey.digit5,
-      LogicalKeyboardKey.digit6,
-      LogicalKeyboardKey.digit7,
-      LogicalKeyboardKey.digit8,
-      LogicalKeyboardKey.digit9,
-    ].indexed)
+    const SingleActivator(LogicalKeyboardKey.keyK, control: true): _openPalette,
+    // Ctrl+1…5 : sections ; Alt+1…9 : onglets de la section courante.
+    for (final (i, key) in _digits.indexed.take(5))
       SingleActivator(key, control: true): () =>
-          _resultsKey.currentState?.selectTab(i),
+          _resultsKey.currentState?.selectSection(i),
+    for (final (i, key) in _digits.indexed)
+      SingleActivator(key, alt: true): () =>
+          _resultsKey.currentState?.selectInSection(i),
   };
 
   Widget _scaffold(BuildContext context, bool isDark) {
@@ -426,6 +503,7 @@ class _HomeScreenState extends State<HomeScreen> {
               sbomqsOutput: _sbomqsOutput,
               historyStore: SessionStore(SessionStore.defaultDir()),
               onRunMachine: _startMachine,
+              onPalette: _openPalette,
             ),
           ),
         ],
@@ -437,7 +515,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final rows = <(String, String)>[
       ('Ctrl+Entrée', tr('Lancer la génération')),
       ('Échap', tr('Arrêter l\'exécution en cours')),
-      ('Ctrl+1 … Ctrl+9', tr('Aller à l\'onglet 1 à 9')),
+      ('Ctrl+K', tr('Palette de commandes')),
+      ('Ctrl+1 … Ctrl+5', tr('Aller à la section 1 à 5')),
+      ('Alt+1 … Alt+9', tr('Aller à l\'onglet 1 à 9 de la section')),
       ('Ctrl+PgSuiv / Ctrl+PgPréc', tr('Onglet suivant / précédent')),
       ('F1', tr('Ouvrir l\'aide')),
       ('Ctrl+/', tr('Afficher cette liste')),

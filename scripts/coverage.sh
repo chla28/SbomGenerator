@@ -74,13 +74,15 @@ report() {  # $1 = lcov, $2 = libellé, $3 = seuil
 }
 
 # La collecte de couverture perd parfois la connexion au service de la VM
-# (« Connection closed before full header ») au chargement d'un fichier de
-# test : une seule relance, et seulement pour cette erreur.
+# (« Connection closed before full header » ou « Connection reset by peer »)
+# au chargement d'un fichier de test : une seule relance, et seulement pour ces
+# erreurs.
 test_cli() {
   local log=coverage/test.log
   dart test --coverage-path=coverage/cli.lcov -r failures-only 2>&1 \
     | tee "$log" && return 0
-  grep -q 'Connection closed before full header' "$log" || return 1
+  grep -Eq 'Connection (closed before full header|reset by peer)' "$log" \
+    || return 1
   echo "↻ collecte interrompue : nouvelle tentative" >&2
   dart test --coverage-path=coverage/cli.lcov -r failures-only
 }

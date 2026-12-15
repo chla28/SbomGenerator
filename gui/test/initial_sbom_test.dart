@@ -3,6 +3,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sbom_generator_gui/widgets/results_panel.dart';
 import 'package:sbom_generator_gui/home_screen.dart';
 import 'package:sbom_generator_gui/l10n/l10n.dart';
 import 'package:sbom_generator_gui/main.dart' show parseSbomArg;
@@ -50,8 +51,10 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 400));
-    final tabs = tester.widget<TabBar>(find.byType(TabBar)).controller!;
-    expect(tabs.index, 4);
+    expect(
+      tester.state<ResultsPanelState>(find.byType(ResultsPanel)).currentIndex,
+      4,
+    );
     expect(find.text('/tmp/demo.cdx.json'), findsWidgets);
   });
 }

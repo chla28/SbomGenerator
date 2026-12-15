@@ -29,6 +29,9 @@ import 'session_bar.dart';
 import 'vex_ui.dart';
 import 'watch_panel.dart';
 import 'machine_panel.dart';
+import 'section_tab_bar.dart';
+import 'command_palette.dart';
+import '../models/tab_layout.dart';
 import '../models/machine_config.dart';
 import 'vuln_shared.dart' show VulnRow;
 import '../services/settings_service.dart';
@@ -60,6 +63,9 @@ class ResultsPanel extends StatefulWidget {
   /// Lance la génération du SBOM de la machine (onglet « Machine »).
   final void Function(MachineConfig config)? onRunMachine;
 
+  /// Ouvre la palette de commandes (bouton de la barre de navigation).
+  final VoidCallback? onPalette;
+
   const ResultsPanel({
     super.key,
     required this.logLines,
@@ -77,6 +83,7 @@ class ResultsPanel extends StatefulWidget {
     this.historyStore,
     this.initialGrypeSbom,
     this.onRunMachine,
+    this.onPalette,
   });
 
   @override
@@ -257,7 +264,7 @@ class ResultsPanelState extends State<ResultsPanel>
   void initState() {
     super.initState();
     _tabs = TabController(
-      length: 17,
+      length: tabTotal,
       vsync: this,
       initialIndex: widget.initialGrypeSbom == null ? 0 : _grypeTabIndex,
     );
@@ -265,6 +272,9 @@ class ResultsPanelState extends State<ResultsPanel>
       if (mounted) setState(() {});
     });
     SettingsService.loadVex().then(_vex.restore);
+    SettingsService.loadHiddenTabs().then((h) {
+      if (mounted) setState(() => _hidden = h);
+    });
   }
 
   @override
@@ -313,12 +323,64 @@ class ResultsPanelState extends State<ResultsPanel>
 
   /// Affiche l'onglet [index] (ignoré hors bornes).
   void selectTab(int index) {
-    if (index >= 0 && index < _tabs.length) _tabs.animateTo(index);
+    if (index < 0 || index >= _tabs.length) return;
+    final s = sectionOfIndex(_sections, index);
+    if (s != null) _lastInSection[s.id] = index;
+    _tabs.animateTo(index);
   }
 
-  /// Onglet suivant (+1) ou précédent (−1), en boucle.
+  // ── Navigation : sections, onglets masquables ─────────────────────────────
+  // Recalculé à chaque accès : les libellés suivent la langue de l'interface.
+  List<TabSection> get _sections => buildTabSections();
+  Set<String> _hidden = {};
+
+  /// Dernier onglet visité par section : cliquer une section y revient.
+  final Map<String, int> _lastInSection = {};
+
+  /// Indice de l'onglet affiché.
+  int get currentIndex => _tabs.index;
+
+  Set<String> get hiddenTabs => Set.unmodifiable(_hidden);
+
+  void _setHidden(Set<String> hidden) {
+    setState(() => _hidden = hidden);
+    SettingsService.saveHiddenTabs(hidden);
+  }
+
+  /// Affiche la section [n] (0-based, dans l'ordre affiché), à son dernier
+  /// onglet visité ou au premier visible.
+  void selectSection(int n) {
+    final shown = visibleSections(_sections, _hidden, _tabs.index);
+    if (n < 0 || n >= shown.length) return;
+    final s = shown[n];
+    final tabs = visibleTabs(s, _hidden, _tabs.index);
+    final last = _lastInSection[s.id];
+    selectTab(tabs.any((t) => t.index == last) ? last! : tabs.first.index);
+  }
+
+  /// Affiche le n-ième onglet (0-based) de la section courante.
+  void selectInSection(int n) {
+    final s = sectionOfIndex(_sections, _tabs.index);
+    if (s == null) return;
+    final tabs = visibleTabs(s, _hidden, _tabs.index);
+    if (n >= 0 && n < tabs.length) selectTab(tabs[n].index);
+  }
+
+  /// Onglet suivant (+1) ou précédent (−1) parmi les onglets affichés.
   void moveTab(int delta) =>
-      _tabs.animateTo((_tabs.index + delta) % _tabs.length);
+      selectTab(stepVisible(_sections, _hidden, _tabs.index, delta));
+
+  /// Entrées de la palette : tous les onglets, masqués compris.
+  List<PaletteEntry> paletteEntries() => [
+    for (final s in _sections)
+      for (final t in s.tabs)
+        PaletteEntry(
+          title: t.label,
+          subtitle: s.label,
+          icon: t.icon,
+          run: () => selectTab(t.index),
+        ),
+  ];
 
   void _autoSelectPreview() {
     final previewable = widget.outputFiles
@@ -354,7 +416,6 @@ class ResultsPanelState extends State<ResultsPanel>
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final isBusy = widget.isRunning || widget.isPdfRunning;
     final hasActivity =
         isBusy || widget.logLines.isNotEmpty || widget.outputFiles.isNotEmpty;
@@ -407,200 +468,23 @@ class ResultsPanelState extends State<ResultsPanel>
             fatalError: widget.fatalError,
           ),
 
-        // TabBar
-        ColoredBox(
-          color: theme.colorScheme.surfaceContainerLow,
-          child: TabBar(
-            controller: _tabs,
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (widget.isRunning)
-                      const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    else
-                      const Icon(Icons.terminal, size: 16),
-                    const SizedBox(width: 6),
-                    Text(tr('Progression')),
-                  ],
-                ),
-              ),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.assignment_outlined, size: 16),
-                    const SizedBox(width: 6),
-                    Text(
-                      widget.outputFiles.isEmpty
-                          ? tr('Résultats')
-                          : tr('Résultats ({count})', {'count': widget.outputFiles.length}),
-                    ),
-                  ],
-                ),
-              ),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.dashboard_outlined, size: 16),
-                    const SizedBox(width: 6),
-                    Text(tr('Tableau de bord')),
-                  ],
-                ),
-              ),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.playlist_play, size: 16),
-                    const SizedBox(width: 6),
-                    Text(tr('Tâches')),
-                  ],
-                ),
-              ),
-              const Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.security_outlined, size: 16),
-                    SizedBox(width: 6),
-                    Text('Grype'),
-                  ],
-                ),
-              ),
-              const Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.plagiarism_outlined, size: 16),
-                    SizedBox(width: 6),
-                    Text('OSV-Scanner'),
-                  ],
-                ),
-              ),
-              const Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.shield_outlined, size: 16),
-                    SizedBox(width: 6),
-                    Text('Trivy'),
-                  ],
-                ),
-              ),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.gpp_good_outlined, size: 16),
-                    const SizedBox(width: 6),
-                    Text(tr('Conformité CRA')),
-                  ],
-                ),
-              ),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.verified_outlined, size: 16),
-                    const SizedBox(width: 6),
-                    Text(tr('Qualité SBOM')),
-                  ],
-                ),
-              ),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.account_tree_outlined, size: 16),
-                    const SizedBox(width: 6),
-                    Text(tr('Arborescence')),
-                  ],
-                ),
-              ),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.compare_arrows, size: 16),
-                    const SizedBox(width: 6),
-                    Text(tr('Comparaison')),
-                  ],
-                ),
-              ),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.merge_type, size: 16),
-                    const SizedBox(width: 6),
-                    Text(tr('Fusion')),
-                  ],
-                ),
-              ),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.gavel_outlined, size: 16),
-                    const SizedBox(width: 6),
-                    Text(tr('Licences')),
-                  ],
-                ),
-              ),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.manage_search_outlined, size: 16),
-                    const SizedBox(width: 6),
-                    Text(tr('Visionneuse')),
-                  ],
-                ),
-              ),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.preview_outlined, size: 16),
-                    const SizedBox(width: 6),
-                    Text(
-                      previewableFiles.isEmpty
-                          ? tr('Aperçu')
-                          : tr('Aperçu ({count})', {'count': previewableFiles.length}),
-                    ),
-                  ],
-                ),
-              ),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.monitor_heart_outlined, size: 16),
-                    const SizedBox(width: 6),
-                    Text(tr('Suivi')),
-                  ],
-                ),
-              ),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.computer_outlined, size: 16),
-                    const SizedBox(width: 6),
-                    Text(tr('Machine')),
-                  ],
-                ),
-              ),
-            ],
+        // Navigation à deux niveaux : sections puis onglets.
+        ListenableBuilder(
+          listenable: _tabs,
+          builder: (_, _) => SectionTabBar(
+            sections: _sections,
+            hidden: _hidden,
+            currentIndex: _tabs.index,
+            badges: {
+              if (widget.outputFiles.isNotEmpty)
+                'results': '${widget.outputFiles.length}',
+              if (previewableFiles.isNotEmpty)
+                'preview': '${previewableFiles.length}',
+            },
+            busy: {if (widget.isRunning) 'progress'},
+            onSelect: selectTab,
+            onHiddenChanged: _setHidden,
+            onPalette: widget.onPalette,
           ),
         ),
 
@@ -823,7 +707,10 @@ class _ProgressBar extends StatelessWidget {
           Row(
             children: [
               Text(
-                tr('{current} / {total} paquets', {'current': current, 'total': total}),
+                tr('{current} / {total} paquets', {
+                  'current': current,
+                  'total': total,
+                }),
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -896,12 +783,26 @@ class _StatusBanner extends StatelessWidget {
           Expanded(
             child: Text(
               ok
-                  ? (isPlural(outputFiles.length) ? tr('{count} fichiers SBOM générés', {'count': outputFiles.length}) : tr('{count} fichier SBOM généré', {'count': outputFiles.length})) +
+                  ? (isPlural(outputFiles.length)
+                            ? tr('{count} fichiers SBOM générés', {
+                                'count': outputFiles.length,
+                              })
+                            : tr('{count} fichier SBOM généré', {
+                                'count': outputFiles.length,
+                              })) +
                         (warnings.isNotEmpty
-                            ? (isPlural(warnings.length) ? tr(' — {count} avertissements', {'count': warnings.length}) : tr(' — {count} avertissement', {'count': warnings.length}))
+                            ? (isPlural(warnings.length)
+                                  ? tr(' — {count} avertissements', {
+                                      'count': warnings.length,
+                                    })
+                                  : tr(' — {count} avertissement', {
+                                      'count': warnings.length,
+                                    }))
                             : '')
                   : fatalError ??
-                        tr('Échec de la génération (exit {code})', {'code': exitCode}),
+                        tr('Échec de la génération (exit {code})', {
+                          'code': exitCode,
+                        }),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 color: ok ? Colors.green[800] : Colors.red[800],
@@ -1002,16 +903,22 @@ class _StatsCard extends StatelessWidget {
               children: [
                 _StatItem(
                   icon: Icons.inventory_2_outlined,
-                  label: (isPlural(packageCount) ? tr('{count} paquets', {'count': packageCount}) : tr('{count} paquet', {'count': packageCount})),
+                  label: (isPlural(packageCount)
+                      ? tr('{count} paquets', {'count': packageCount})
+                      : tr('{count} paquet', {'count': packageCount})),
                 ),
                 _StatItem(
                   icon: Icons.description_outlined,
-                  label: (isPlural(fileCount) ? tr('{count} fichiers SBOM', {'count': fileCount}) : tr('{count} fichier SBOM', {'count': fileCount})),
+                  label: (isPlural(fileCount)
+                      ? tr('{count} fichiers SBOM', {'count': fileCount})
+                      : tr('{count} fichier SBOM', {'count': fileCount})),
                 ),
                 if (warningCount > 0)
                   _StatItem(
                     icon: Icons.warning_amber_outlined,
-                    label: (isPlural(warningCount) ? tr('{count} avertissements', {'count': warningCount}) : tr('{count} avertissement', {'count': warningCount})),
+                    label: (isPlural(warningCount)
+                        ? tr('{count} avertissements', {'count': warningCount})
+                        : tr('{count} avertissement', {'count': warningCount})),
                     color: Colors.orange,
                   ),
               ],
@@ -1455,7 +1362,9 @@ class _WarningsListState extends State<_WarningsList> {
             child: Text(
               _expanded
                   ? tr('Réduire')
-                  : tr('Voir {count} de plus…', {'count': widget.warnings.length - _previewCount}),
+                  : tr('Voir {count} de plus…', {
+                      'count': widget.warnings.length - _previewCount,
+                    }),
             ),
           ),
         ],

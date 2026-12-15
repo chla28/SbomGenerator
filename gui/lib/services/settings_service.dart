@@ -15,6 +15,8 @@ class SettingsService {
   static const _reportSeverityKey = 'dashboard_report_severity_v1';
   static const _languageKey = 'ui_language_v1';
   static const _vexKey = 'vex_statements_v1';
+  static const _hiddenTabsKey = 'hidden_tabs_v1';
+  static const _lastOutputsKey = 'last_outputs_v1';
 
   /// Langue (`fr` / `en`) imposée aux messages du CLI, alignée sur celle de
   /// l'interface ; `null` = laisser le CLI décider (variables LANG/LC_*).
@@ -102,6 +104,52 @@ class SettingsService {
   static Future<void> saveVex(String json) async {
     try {
       await (await SharedPreferences.getInstance()).setString(_vexKey, json);
+    } catch (_) {}
+  }
+
+  /// Identifiants des onglets masqués par l'utilisateur.
+  static Future<Set<String>> loadHiddenTabs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return (prefs.getStringList(_hiddenTabsKey) ?? const []).toSet();
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<void> saveHiddenTabs(Set<String> ids) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_hiddenTabsKey, ids.toList()..sort());
+    } catch (_) {}
+  }
+
+  /// Fichiers de la dernière génération réussie (chemin, taille affichée).
+  static Future<List<({String path, String size})>> loadLastOutputs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_lastOutputsKey);
+      if (raw == null) return const [];
+      return [
+        for (final e in jsonDecode(raw) as List)
+          (path: (e as Map)['path'] as String, size: e['size'] as String),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> saveLastOutputs(
+    List<({String path, String size})> files,
+  ) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _lastOutputsKey,
+        jsonEncode([
+          for (final f in files) {'path': f.path, 'size': f.size},
+        ]),
+      );
     } catch (_) {}
   }
 
