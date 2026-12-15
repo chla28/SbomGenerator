@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'i18n.dart';
 import 'l10n/l10n.dart';
 import 'models/app_themes.dart';
+import 'models/machine_config.dart';
 import 'models/sbom_config.dart';
 import 'models/sbom_result.dart';
 import 'services/sbom_runner.dart';
@@ -78,7 +79,33 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _startScan() {
     _saveSettings();
-    final cmdLine = _config.toCommandLine(SettingsService.cliBinary);
+    _launch(
+      _config.toCommandLine(SettingsService.cliBinary),
+      _config.toArgs(),
+    );
+  }
+
+  /// SBOM de la machine locale : même flux de progression, de journal et de
+  /// fichiers que `_startScan`, sans PDF ni sbomqs (réglages d'une autre analyse).
+  void _startMachine(MachineConfig machine) {
+    final cli = SettingsService.cliBinary;
+    final l = machine.launch(cli, lang: SettingsService.cliLang);
+    _launch(
+      machine.toCommandLine(cli),
+      l.args,
+      executable: l.executable,
+      postProcess: false,
+      elevated: machine.elevate,
+    );
+  }
+
+  void _launch(
+    String cmdLine,
+    List<String> args, {
+    String? executable,
+    bool postProcess = true,
+    bool elevated = false,
+  }) {
     setState(() {
       _isRunning = true;
       _isPdfRunning = false;
@@ -95,7 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     _runner
-        .run(args: _config.toArgs())
+        .run(args: args, executable: executable)
         .listen(
           (event) {
             if (!mounted) return;
@@ -130,10 +157,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   _isRunning = false;
                   _exitCode = exitCode;
                   if (exitCode != 0 && _fatalError == null) {
-                    _fatalError = tr('Génération échouée (exit {code})', {'code': exitCode});
+                    _fatalError = elevated && (exitCode == 126 || exitCode == 127)
+                        ? tr('Élévation de privilèges refusée ou annulée (pkexec).')
+                        : tr('Génération échouée (exit {code})', {'code': exitCode});
                   }
                 });
-                if (exitCode == 0) {
+                if (exitCode == 0 && postProcess) {
                   if (_config.generatePdf) {
                     String? adocPath;
                     for (final f in _outputFiles) {
@@ -396,6 +425,7 @@ class _HomeScreenState extends State<HomeScreen> {
               progressLabel: _progressLabel,
               sbomqsOutput: _sbomqsOutput,
               historyStore: SessionStore(SessionStore.defaultDir()),
+              onRunMachine: _startMachine,
             ),
           ),
         ],

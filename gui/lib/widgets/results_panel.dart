@@ -28,6 +28,8 @@ import 'on_pale.dart';
 import 'session_bar.dart';
 import 'vex_ui.dart';
 import 'watch_panel.dart';
+import 'machine_panel.dart';
+import '../models/machine_config.dart';
 import 'vuln_shared.dart' show VulnRow;
 import '../services/settings_service.dart';
 import '../services/vex_controller.dart';
@@ -55,6 +57,9 @@ class ResultsPanel extends StatefulWidget {
   /// SBOM prérempli dans l'onglet Grype, qui s'affiche au démarrage.
   final String? initialGrypeSbom;
 
+  /// Lance la génération du SBOM de la machine (onglet « Machine »).
+  final void Function(MachineConfig config)? onRunMachine;
+
   const ResultsPanel({
     super.key,
     required this.logLines,
@@ -71,6 +76,7 @@ class ResultsPanel extends StatefulWidget {
     this.sbomqsOutput,
     this.historyStore,
     this.initialGrypeSbom,
+    this.onRunMachine,
   });
 
   @override
@@ -251,7 +257,7 @@ class ResultsPanelState extends State<ResultsPanel>
   void initState() {
     super.initState();
     _tabs = TabController(
-      length: 16,
+      length: 17,
       vsync: this,
       initialIndex: widget.initialGrypeSbom == null ? 0 : _grypeTabIndex,
     );
@@ -584,6 +590,16 @@ class ResultsPanelState extends State<ResultsPanel>
                   ],
                 ),
               ),
+              Tab(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.computer_outlined, size: 16),
+                    const SizedBox(width: 6),
+                    Text(tr('Machine')),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
@@ -765,6 +781,12 @@ class ResultsPanelState extends State<ResultsPanel>
 
                 // Tab 15 : Suivi (watch) et signature
                 WatchPanel(outputFiles: widget.outputFiles),
+
+                // Tab 16 : SBOM de la machine locale
+                MachinePanel(
+                  isRunning: widget.isRunning || widget.isPdfRunning,
+                  onRun: widget.onRunMachine,
+                ),
               ],
             ),
           ),

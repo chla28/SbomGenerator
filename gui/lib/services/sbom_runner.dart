@@ -61,10 +61,15 @@ class SbomRunner {
 
   static String get _cli => SettingsService.cliBinary;
 
-  Stream<SbomEvent> run({required List<String> args}) {
+  /// [executable] remplace la CLI (ex. `pkexec` qui relance la CLI en root).
+  Stream<SbomEvent> run({required List<String> args, String? executable}) {
     final controller = StreamController<SbomEvent>();
 
-    Process.start(_cli, args, environment: SettingsService.cliEnvironment)
+    Process.start(
+          executable ?? _cli,
+          args,
+          environment: SettingsService.cliEnvironment,
+        )
         .then((process) {
           _process = process;
           unawaited(process.stdin.close());
