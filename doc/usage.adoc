@@ -966,6 +966,13 @@ sudo ./sbom_generator system -f cyclonedx,spdx3 -o machine
 |lockfiles et manifestes de projets (`package-lock.json`, `Cargo.lock`, `pom.xml`, `requirements.txt`, `go.sum`, `pubspec.lock`…) trouvés sous les racines, lus par les mêmes parseurs que `--input`
 |===
 
+*Depuis l'interface graphique.* L'onglet *Machine* expose les mêmes réglages (sources,
+dossiers supplémentaires, conteneurs, formats, nom, dossier de sortie) et affiche la
+commande équivalente. La génération suit le flux habituel : progression, journal et
+fichiers produits, ouvrables dans les autres onglets. L'option *Inventaire complet (root)*
+relance la CLI avec `pkexec` (fenêtre d'authentification) ; sans elle, l'inventaire est
+partiel (`--allow-non-root`). Les fichiers produits en root appartiennent à root.
+
 Les racines des recherches (`--scan-dir`, répétable) sont par défaut `/usr`, `/opt`,
 `/srv` et `/var/www`, plus le dossier personnel de root quand le programme tourne en
 root ; `/home` n'est parcouru que s'il est demandé. Les pseudo-systèmes de fichiers
@@ -1023,8 +1030,8 @@ sont analysées et la commande signale que ses conteneurs en cours sont invisibl
 root, seul le compte courant est lu. Les options de génération (`-f`, `--supplier`, `--sign`…) sont transmises à chaque analyse ; une
 analyse en échec est signalée sans arrêter les autres.
 
-*Limites.* Pas de relations de dépendance pour les paquets RPM de la machine
-(celles des paquets Debian sont lues) ; les environnements virtuels Python situés hors
+*Limites.* Les binaires hors gestionnaire de paquets ne sont identifiés que par leur
+condensat (pas de version) ; les environnements virtuels Python situés hors
 des racines ne sont pas parcourus (les ajouter avec `--scan-dir`).
 
 === Rapport HTML interactif

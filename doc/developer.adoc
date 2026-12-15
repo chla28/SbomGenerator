@@ -3894,7 +3894,7 @@ avec un certificat auto-signé généré par `openssl`, sauté s'il est absent),
 `cosign`), `test/integration/offline_test.dart`, `test/integration/watch_test.dart`
 (webhook, SMTP, historique, `--print-schedule`).
 
-Côté GUI : `gui/lib/models/watch_history.dart` (copie du format d'historique + `verifyArgs`),
+Côté GUI : `gui/lib/models/machine_config.dart` (arguments de `system`, lancement `pkexec`) et `gui/lib/widgets/machine_panel.dart` (onglet *Machine*, qui délègue le lancement à `HomeScreen` pour réutiliser le flux de génération) ; `gui/lib/models/watch_history.dart` (copie du format d'historique + `verifyArgs`),
 `gui/lib/widgets/watch_panel.dart` (onglet *Suivi* : barres empilées par sévérité,
 vérification de signature via `SbomRunner`), export CSAF dans `gui/lib/models/vex.dart`.
 `scripts/release.sh` remplace les workflows GitHub (contrôle des versions, tests,

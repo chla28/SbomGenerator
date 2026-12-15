@@ -963,6 +963,13 @@ sudo ./sbom_generator system -f cyclonedx,spdx3 -o machine
 |project lockfiles and manifests (`package-lock.json`, `Cargo.lock`, `pom.xml`, `requirements.txt`, `go.sum`, `pubspec.lock`…) found under the roots, read by the same parsers as `--input`
 |===
 
+*From the graphical interface.* The *Machine* tab exposes the same settings (sources,
+extra folders, containers, formats, name, output folder) and shows the equivalent
+command. Generation follows the usual flow: progress, log and produced files, which can
+be opened in the other tabs. *Full inventory (root)* relaunches the CLI with `pkexec`
+(authentication dialog); without it the inventory is partial (`--allow-non-root`).
+Files produced as root are owned by root.
+
 The roots of the searches (`--scan-dir`, repeatable) default to `/usr`, `/opt`, `/srv`
 and `/var/www`, plus root's home folder when the program runs as root; `/home` is only
 scanned when asked for. Pseudo file systems (`/proc`, `/sys`, `/dev`, `/run`), container
@@ -1017,7 +1024,7 @@ command reports that its running containers are invisible. Without root, only th
 account is read. Generation options (`-f`, `--supplier`, `--sign`…) are passed to each analysis; a failed analysis is
 reported without stopping the others.
 
-*Limits.* No dependency relations for the machine's RPM packages (Debian ones are read); Python virtual environments outside the roots are not scanned (add them with `--scan-dir`).
+*Limits.* Binaries outside the package managers are identified by digest only (no version); Python virtual environments outside the roots are not scanned (add them with `--scan-dir`).
 
 === Interactive HTML report
 

@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- **GUI : onglet Machine** : génère le SBOM de la machine locale (`system`) avec choix des sources, dossiers, conteneurs, formats et nom ; option « Inventaire complet (root) » via `pkexec`. Même flux que les autres générations.
+
 ## [1.15.0] - 2026-12-15
 
 ### Added
