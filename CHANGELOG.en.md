@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-15
+
 ### Added
 - **GUI: Machine tab**: generates the local machine SBOM (`system`) with sources, folders, containers, formats and name settings; "Full inventory (root)" option through `pkexec`. Same flow as other generations.
 

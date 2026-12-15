@@ -70,7 +70,7 @@ class Spdx3Generator {
       'creationInfo': ciId,
       'name': 'sbom_generator',
       // `Tool` n'a pas de propriété de version dans le schéma officiel.
-      'comment': 'version 1.15.0',
+      'comment': 'version 1.16.0',
     });
 
     sdkTools.forEach((name, version) {
