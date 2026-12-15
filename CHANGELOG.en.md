@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ## [1.12.0] - 2026-12-15
 
 ### Added
+- **`system --containers`**: one SBOM per local image (Podman, Docker) and per running container, written next to the machine's one.
 - **`system`**: complete SBOM of the local machine in one command — RPM, Debian and Alpine packages, Python, npm, Maven JARs, gems, Go binaries, cargo crates, Flatpak and Snap, plus the project lockfiles and manifests on disk (`--scan-dir`). Root component of type `device` named after the host, operating system from `/etc/os-release`. Requires root (`--allow-non-root` for a partial inventory); `--skip` drops sources.
 - **`scripts/coverage.sh`**: line coverage of the tests with blocking thresholds (CLI `lib/` 85%, GUI 65%), run by `release.sh`.
 

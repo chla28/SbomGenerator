@@ -3746,6 +3746,18 @@ signalé. Les fichiers trouvés rejoignent `packageRefs` et passent par les pars
 `--input`.
 |===
 
+*Conteneurs (`--containers`).* `lib/container_inventory.dart` liste les images
+(`<moteur> images --format …`) et les conteneurs en cours (`ps`) de Podman puis Docker —
+dédoublonnés par identifiant, car `docker` est souvent un alias de `podman` —, enregistre
+une image (`save`) ou exporte un conteneur (`export` puis `tar --no-same-owner
+--exclude=dev/*`). `_scanContainers` (`bin/sbom_generator.dart`) relance le programme
+lui-même pour chaque cible : `--image <archive> --oci-tool …` pour une image,
+`--rootfs <dossier>` (option cachée) pour un conteneur, lu avec `HostInventory` sur un
+`rootDir` (outils de l'hôte désactivés). Un SBOM par cible, `<base>.image-<nom>` /
+`<base>.container-<nom>` ; un échec n'arrête pas les autres. Tests :
+`test/unit/container_inventory_test.dart` et, avec un faux `podman` en tête du `PATH`,
+`test/integration/system_test.dart`.
+
 Deux défauts partagés avec l'analyse d'image ont été corrigés pour cet usage : les
 lignes de continuation d'un en-tête `METADATA` (`    name: …`) ne sont plus lues comme
 des en-têtes, et `RequirementsParser` ignore ce qui n'est pas une exigence PEP 508

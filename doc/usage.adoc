@@ -985,9 +985,34 @@ installé par la distribution et visible comme module Python, npm ou Java appara
 sous chaque identité (`pkg:rpm` et `pkg:pypi`) : les scanners de vulnérabilités
 peuvent donc le signaler deux fois.
 
+*Conteneurs (`--containers`).* Par défaut, les conteneurs ne sont pas inventoriés
+(leurs fichiers dans `/var/lib/containers` et `/var/lib/docker` ne sont jamais parcourus).
+Avec `--containers`, `system` interroge Podman puis Docker (un moteur qui n'est qu'un alias
+de l'autre n'est compté qu'une fois) et écrit **un SBOM par image locale et par conteneur
+en cours d'exécution**, à côté de celui de la machine :
+
+[source,bash]
+----
+sudo ./sbom_generator system --containers -o machine
+# → machine.cdx.json                       la machine
+#   machine.image-localhost_web_1.0.cdx.json   une image (analysée comme --image)
+#   machine.container-demo.cdx.json            un conteneur en cours
+----
+
+Chaque image est enregistrée dans une archive temporaire (`podman save`) puis analysée
+comme avec `--image` et le backend `--oci-tool` (syft par défaut) ; l'archive est supprimée
+ensuite : prévoir de la place dans le dossier temporaire pour la plus grosse image. Une
+image qui porte plusieurs étiquettes n'est analysée qu'une fois. Le système de fichiers
+d'un conteneur en cours (qui peut différer de son image : paquets installés à chaud) est
+exporté (`podman export`), extrait sans propriétaires ni périphériques, puis lu comme un
+système (RPM, dpkg, APK, JAR, Python, npm). Seuls les conteneurs du moteur de
+l'utilisateur courant sont vus : en root, ceux de root, pas ceux des autres comptes. Les
+options de génération (`-f`, `--supplier`, `--sign`…) sont transmises à chaque analyse ; une
+analyse en échec est signalée sans arrêter les autres.
+
 *Limites.* Pas de relations de dépendance pour les paquets RPM de la machine
-(celles des paquets Debian sont lues) ; Docker, Podman et les environnements virtuels hors des racines ne sont pas
-parcourus (utiliser `--image` pour les conteneurs).
+(celles des paquets Debian sont lues) ; les environnements virtuels Python situés hors
+des racines ne sont pas parcourus (les ajouter avec `--scan-dir`).
 
 === Rapport HTML interactif
 

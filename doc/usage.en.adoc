@@ -980,9 +980,31 @@ override it with `--name` before sharing it. All generation options (`--supplier
 and visible as a Python, npm or Java module appears under each identity (`pkg:rpm` and
 `pkg:pypi`): vulnerability scanners may therefore report it twice.
 
-*Limits.* No dependency relations for the machine's RPM packages (Debian ones are read); Docker,
-Podman and virtual environments outside the roots are not scanned (use `--image` for
-containers).
+*Containers (`--containers`).* By default containers are not inventoried (their files
+under `/var/lib/containers` and `/var/lib/docker` are never scanned). With `--containers`,
+`system` queries Podman then Docker (an engine that is only an alias of the other counts
+once) and writes **one SBOM per local image and per running container**, next to the
+machine's one:
+
+[source,bash]
+----
+sudo ./sbom_generator system --containers -o machine
+# → machine.cdx.json                       the machine
+#   machine.image-localhost_web_1.0.cdx.json   an image (analysed like --image)
+#   machine.container-demo.cdx.json            a running container
+----
+
+Each image is saved to a temporary archive (`podman save`) then analysed like `--image`
+with the `--oci-tool` backend (syft by default); the archive is deleted afterwards: leave
+room in the temporary folder for the largest image. An image with several tags is analysed
+once. The file system of a running container (which can differ from its image: packages
+installed on the fly) is exported (`podman export`), extracted without owners or devices,
+then read as a system (RPM, dpkg, APK, JAR, Python, npm). Only the containers of the
+current user's engine are seen: as root, root's, not those of other accounts. Generation
+options (`-f`, `--supplier`, `--sign`…) are passed to each analysis; a failed analysis is
+reported without stopping the others.
+
+*Limits.* No dependency relations for the machine's RPM packages (Debian ones are read); Python virtual environments outside the roots are not scanned (add them with `--scan-dir`).
 
 === Interactive HTML report
 

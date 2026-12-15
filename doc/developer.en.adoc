@@ -3735,6 +3735,17 @@ accepted when some are unreadable).
 `packageRefs` and go through the `--input` parsers.
 |===
 
+*Containers (`--containers`).* `lib/container_inventory.dart` lists the images
+(`<engine> images --format …`) and running containers (`ps`) of Podman then Docker —
+deduplicated by id, since `docker` is often an alias of `podman` —, saves an image
+(`save`) or exports a container (`export` then `tar --no-same-owner --exclude=dev/*`).
+`_scanContainers` (`bin/sbom_generator.dart`) reruns the program itself for each target:
+`--image <archive> --oci-tool …` for an image, `--rootfs <folder>` (hidden option) for a
+container, read with `HostInventory` on a `rootDir` (host tools disabled). One SBOM per
+target, `<base>.image-<name>` / `<base>.container-<name>`; a failure does not stop the
+others. Tests: `test/unit/container_inventory_test.dart` and, with a fake `podman` first in
+the `PATH`, `test/integration/system_test.dart`.
+
 Two defects shared with image analysis were fixed for this use: continuation lines of a
 `METADATA` header (`    name: …`) are no longer read as headers, and `RequirementsParser`
 ignores what is not a PEP 508 requirement (prose, paths, URLs) — a walk of `/usr` meets

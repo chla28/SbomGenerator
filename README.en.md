@@ -338,6 +338,8 @@ sbom_generator licenses -i sbom.cdx.json -f json --policy policy.txt
 # Complete SBOM of the machine (RPM/deb/apk, Python, npm, gem, Go, cargo, Flatpak, Snap,
 # JARs, project lockfiles); needs root for a complete inventory
 sudo sbom_generator system -f cyclonedx,spdx3 -o machine
+# + one SBOM per local image and running container (Podman, Docker)
+sudo sbom_generator system --containers -o machine
 
 # in-toto attestation (SBOM or SLSA provenance) bound to an artifact, signable by cosign
 sbom_generator attest -i sbom.cdx.json -s app.bin --sign
@@ -581,6 +583,7 @@ sbom_generator/
 │   ├── python_lock_parser.dart  # uv.lock, poetry.lock, pdm.lock parsing (TOML, pure Dart)
 │   ├── swift_parser.dart        # Package.resolved parsing (Swift Package Manager, pure Dart)
 │   ├── host_inventory.dart      # Local machine inventory (system subcommand)
+│   ├── container_inventory.dart # Local images and containers (system --containers)
 │   ├── oci_parser.dart          # OCI image analysis (syft / trivy / skopeo / cdxgen)
 │   │                            #   skopeo: RPM, dpkg, APK, Maven JARs, PyPI, npm
 │   │                            #   cdxgen: native CycloneDX SBOM, filtered to real PURLs
