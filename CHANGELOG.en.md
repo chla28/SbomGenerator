@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+- **GUI: two-level navigation**: the 17 tabs are grouped into five sections (*Generate*, *Explore*, *Vulnerabilities*, *Compliance*, *Tools*). Unused tabs can be hidden (choice remembered). **Ctrl+K** command palette (tabs, even hidden ones, and actions). Shortcuts: *Ctrl+1…5* (sections), *Alt+1…9* (tabs of the section), *Ctrl+Page Down/Up* (displayed tabs). The last successful generation is reopened on startup. Online help regenerated.
+- `scripts/coverage.sh` also retries the collection on "Connection reset by peer".
+
 ## [1.16.0] - 2026-12-15
 
 ### Added

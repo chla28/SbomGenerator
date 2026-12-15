@@ -43,7 +43,7 @@ OpenVEX or CycloneDX VEX.
 produces a report.
 
 TIP: Everything is also available from the keyboard: *Ctrl+Enter* starts the
-generation, *Esc* stops it, *Ctrl+1…9* switches tab, *F1* opens this manual and
+generation, *Esc* stops it, *Ctrl+K* opens the command palette, *Ctrl+1…5* switches section, *F1* opens this manual and
 *Ctrl+/* lists the shortcuts (see <<sec-shortcuts>>). In the manual, the search
 field highlights the matches inside the chapter; *F3* / *Shift+F3* jump to the
 next / previous match.
@@ -325,7 +325,15 @@ Fixed width (390 px). Settings are restored automatically at each start. The
 equivalent CLI command is displayed under the *▶ Generate the SBOM* button and
 is updated in real time.
 
-*Right panel — Results*: sixteen tabs — Progress (with log export and
+*Right panel — Results*: a two-level bar. Five sections — *Generate*, *Explore*,
+*Vulnerabilities*, *Compliance* and *Tools* — group the tabs; clicking a section reopens
+the last tab visited in it. The *⚙* button (_Choose the displayed tabs_) hides the tabs
+you do not use, and the choice is remembered; a hidden tab stays reachable through the
+command palette (*Ctrl+K*, *🔍* button), which also finds actions (run, stop, help). On
+startup, the last successful generation is reopened: its files are offered again to
+every tab.
+
+The seventeen tabs are: Progress (with log export and
 summary), Results (files + sbomqs score), Dashboard (multi-scanner CVE
 synthesis, remediation, sessions, VEX), Tasks (scan queue), Grype, OSV-Scanner
 and Trivy (CVE analyses), CRA Compliance
@@ -2670,8 +2678,10 @@ The *⌨* button in the title bar (or *Ctrl+/*) shows this list.
 
 |*Ctrl+Enter* |Start the generation (same validation as the button)
 |*Esc* |Stop the running task
-|*Ctrl+1* … *Ctrl+9* |Go to tab 1 to 9
-|*Ctrl+Page Down* / *Ctrl+Page Up* |Next / previous tab (wraps around)
+|*Ctrl+K* |Command palette: go to a tab (even hidden) or run an action
+|*Ctrl+1* … *Ctrl+5* |Go to section 1 to 5 (last visited tab)
+|*Alt+1* … *Alt+9* |Go to tab 1 to 9 of the current section
+|*Ctrl+Page Down* / *Ctrl+Page Up* |Next / previous displayed tab (wraps around, hidden tabs excluded)
 |*F1* |Open this manual
 |*Ctrl+/* |Show the shortcut list
 |*F3* / *Shift+F3* |In the manual: next / previous search match

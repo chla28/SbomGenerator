@@ -41,7 +41,16 @@ equivalent CLI command is displayed under the <strong>▶ Generate the SBOM</str
 is updated in real time.</p>
 </div>
 <div class="paragraph">
-<p><strong>Right panel — Results</strong>: fifteen tabs — Progress (with log export and
+<p><strong>Right panel — Results</strong>: a two-level bar. Five sections — <strong>Generate</strong>, <strong>Explore</strong>,
+<strong>Vulnerabilities</strong>, <strong>Compliance</strong> and <strong>Tools</strong> — group the tabs; clicking a section reopens
+the last tab visited in it. The <strong>⚙</strong> button (<em>Choose the displayed tabs</em>) hides the tabs
+you do not use, and the choice is remembered; a hidden tab stays reachable through the
+command palette (<strong>Ctrl+K</strong>, <strong>🔍</strong> button), which also finds actions (run, stop, help). On
+startup, the last successful generation is reopened: its files are offered again to
+every tab.</p>
+</div>
+<div class="paragraph">
+<p>The seventeen tabs are: Progress (with log export and
 summary), Results (files + sbomqs score), Dashboard (multi-scanner CVE
 synthesis, remediation, sessions, VEX), Tasks (scan queue), Grype, OSV-Scanner
 and Trivy (CVE analyses), CRA Compliance
@@ -50,7 +59,8 @@ sbom-scorecard), SBOM Tree (exploration of the SBOM components), SBOM
 Comparison (diff of two SBOMs), SBOM Merge (combines several SBOMs into one),
 SBOM Licenses (visualization of the SBOM licenses and compliance report in
 AsciiDoc, Markdown, HTML, CSV or JSON), SBOM Viewer (interactive exploration
-of an external SBOM file) and Preview (preview of the SBOM content).</p>
+of an external SBOM file), Preview (preview of the SBOM content) and Monitoring
+(evolution of the CVEs reported by <code>watch</code>, signature verification).</p>
 </div>
 <div class="paragraph">
 <p>The <strong>❓</strong> button in the title bar opens this user manual directly in the
@@ -62,7 +72,7 @@ title <strong>and</strong> by content as you type; an excerpt of the passage fou
 displayed under the title of the matching chapter. Inside the displayed chapter
 the matches are <strong>highlighted</strong> and a bar shows "Match n of N" with ▲ ▼ buttons (or
 <strong>F3</strong> / <strong>Shift+F3</strong>, or <strong>Enter</strong> in the search field). The <strong>⌨</strong> button shows the
-keyboard shortcuts (<a href="#sec-shortcuts">Keyboard shortcuts</a>).</p>
+keyboard shortcuts (<a href="#sec-shortcuts">Monitoring tab</a>).</p>
 </div>
 <div class="paragraph">
 <p>The <strong>🌙 / ☀</strong> button in the title bar switches between dark and light mode.

@@ -45,7 +45,7 @@ s'exporte en OpenVEX ou CycloneDX VEX.
 *Export AsciiDoc + PDF* produit un rapport.
 
 TIP: Tout est aussi disponible au clavier : *Ctrl+Entrée* lance la génération,
-*Échap* l'arrête, *Ctrl+1…9* change d'onglet, *F1* ouvre ce manuel et *Ctrl+/*
+*Échap* l'arrête, *Ctrl+K* ouvre la palette de commandes, *Ctrl+1…5* change de section, *F1* ouvre ce manuel et *Ctrl+/*
 affiche la liste des raccourcis (voir <<sec-raccourcis>>). Dans le manuel, le
 champ de recherche surligne les occurrences dans le chapitre ; *F3* /
 *Maj+F3* passent à l'occurrence suivante / précédente.
@@ -328,7 +328,15 @@ le lancement. Largeur fixe (390 px). Les paramètres sont restaurés
 automatiquement à chaque démarrage. La commande CLI équivalente s'affiche
 sous le bouton *▶ Générer le SBOM* et se met à jour en temps réel.
 
-*Panneau droit — Résultats* : seize onglets — Progression (avec export
+*Panneau droit — Résultats* : une barre à deux niveaux. Cinq sections — *Générer*,
+*Explorer*, *Vulnérabilités*, *Conformité* et *Outils* — regroupent les onglets ; cliquer
+une section rouvre le dernier onglet qu'on y avait ouvert. Le bouton *⚙* (_Choisir les
+onglets affichés_) masque les onglets inutiles, le choix est mémorisé ; un onglet masqué
+reste accessible par la palette de commandes (*Ctrl+K*, bouton *🔍*), qui trouve aussi
+les actions (lancer, arrêter, aide). Au démarrage, la dernière génération réussie est
+rouverte : ses fichiers sont de nouveau proposés à tous les onglets.
+
+Les dix-sept onglets sont : Progression (avec export
 des logs et résumé), Résultats (fichiers + score sbomqs), Tableau de bord
 (synthèse CVE multi-scanners, remédiation, sessions, VEX), Tâches (file d'attente
 d'analyses), Grype, OSV-Scanner et Trivy (analyses CVE),
@@ -2741,8 +2749,10 @@ Le bouton *⌨* de la barre de titre (ou *Ctrl+/*) affiche cette liste.
 
 |*Ctrl+Entrée* |Lancer la génération (même validation que le bouton)
 |*Échap* |Arrêter l'exécution en cours
-|*Ctrl+1* … *Ctrl+9* |Aller à l'onglet 1 à 9
-|*Ctrl+Page suivante* / *Ctrl+Page précédente* |Onglet suivant / précédent (en boucle)
+|*Ctrl+K* |Palette de commandes : aller à un onglet (même masqué) ou lancer une action
+|*Ctrl+1* … *Ctrl+5* |Aller à la section 1 à 5 (dernier onglet visité)
+|*Alt+1* … *Alt+9* |Aller à l'onglet 1 à 9 de la section courante
+|*Ctrl+Page suivante* / *Ctrl+Page précédente* |Onglet affiché suivant / précédent (en boucle, onglets masqués exclus)
 |*F1* |Ouvrir ce manuel
 |*Ctrl+/* |Afficher la liste des raccourcis
 |*F3* / *Maj+F3* |Dans le manuel : occurrence suivante / précédente de la recherche

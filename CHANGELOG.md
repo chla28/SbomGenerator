@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+- **GUI : navigation à deux niveaux** : les 17 onglets sont regroupés en cinq sections (*Générer*, *Explorer*, *Vulnérabilités*, *Conformité*, *Outils*). Les onglets inutiles se masquent (choix mémorisé). Palette de commandes **Ctrl+K** (onglets, même masqués, et actions). Raccourcis : *Ctrl+1…5* (sections), *Alt+1…9* (onglets de la section), *Ctrl+Page suiv./préc.* (onglets affichés). La dernière génération réussie est rouverte au démarrage. Aide en ligne régénérée.
+- `scripts/coverage.sh` relance aussi la collecte sur « Connection reset by peer ».
+
 ## [1.16.0] - 2026-12-15
 
 ### Added

@@ -3894,6 +3894,8 @@ avec un certificat auto-signé généré par `openssl`, sauté s'il est absent),
 `cosign`), `test/integration/offline_test.dart`, `test/integration/watch_test.dart`
 (webhook, SMTP, historique, `--print-schedule`).
 
+Navigation de la GUI : `gui/lib/models/tab_layout.dart` (sections et onglets, fonctions pures de visibilité et de parcours), `gui/lib/widgets/section_tab_bar.dart` (barre à deux niveaux, dialogue des onglets masqués), `gui/lib/widgets/command_palette.dart` (Ctrl+K). Le `TabController` unique de 17 onglets et l'ordre du `TabBarView` ne changent pas : ajouter un onglet = l'ajouter à `buildTabSections()` et incrémenter `tabTotal`.
+
 Côté GUI : `gui/lib/models/machine_config.dart` (arguments de `system`, lancement `pkexec`) et `gui/lib/widgets/machine_panel.dart` (onglet *Machine*, qui délègue le lancement à `HomeScreen` pour réutiliser le flux de génération) ; `gui/lib/models/watch_history.dart` (copie du format d'historique + `verifyArgs`),
 `gui/lib/widgets/watch_panel.dart` (onglet *Suivi* : barres empilées par sévérité,
 vérification de signature via `SbomRunner`), export CSAF dans `gui/lib/models/vex.dart`.

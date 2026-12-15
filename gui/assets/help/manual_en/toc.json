@@ -81,24 +81,28 @@
       "file": "19.html"
     },
     {
-      "title": "Keyboard shortcuts",
+      "title": "Monitoring tab",
       "file": "20.html"
     },
     {
-      "title": "Customizing the appearance",
+      "title": "Keyboard shortcuts",
       "file": "21.html"
     },
     {
-      "title": "Typical workflows",
+      "title": "Customizing the appearance",
       "file": "22.html"
     },
     {
-      "title": "scan subcommand — CVE analysis from the command line",
+      "title": "Typical workflows",
       "file": "23.html"
     },
     {
-      "title": "Troubleshooting",
+      "title": "scan subcommand — CVE analysis from the command line",
       "file": "24.html"
+    },
+    {
+      "title": "Troubleshooting",
+      "file": "25.html"
     }
   ],
   "anchors": {
@@ -261,33 +265,34 @@
     "_launch_and_result_2": 19,
     "_constraints_2": 19,
     "sec-shortcuts": 20,
-    "_customizing_the_appearance": 21,
-    "_color_theme_picker": 21,
-    "_light_dark_toggle": 21,
-    "_typical_workflows": 22,
-    "_scenario_1_generating_an_sbom_from_an_rpm_list": 22,
-    "_scenario_1b_generating_an_sbom_from_an_oci_image": 22,
-    "_scenario_2_generating_an_sbom_then_analyzing_vulnerabilities_with_grype": 22,
-    "_scenario_2b_cross_checking_osv_scanner_and_trivy_results": 22,
-    "_scenario_2c_filtering_cves_by_publication_period": 22,
-    "_scenario_3_assessing_sbom_quality_with_sbomqs": 22,
-    "_scenario_4_asciidoc_pdf_report": 22,
-    "_scan_subcommand_cve_analysis_from_the_command_line": 23,
-    "_options": 23,
-    "_exit_codes": 23,
-    "_examples": 23,
-    "_output_format": 23,
-    "_troubleshooting": 24,
-    "_sbom_generator_not_found": 24,
-    "_syft_skopeo_cdxgen_not_found": 24,
-    "_oci_analysis_failure": 24,
-    "_grype_not_found": 24,
-    "_osv_scanner_not_found": 24,
-    "_trivy_not_found": 24,
-    "_the_trivy_database_is_outdated": 24,
-    "_no_vulnerability_detected_despite_a_loaded_sbom": 24,
-    "_license_warnings": 24,
-    "_the_sbomqs_score_does_not_appear": 24,
-    "_the_pdf_conversion_fails": 24
+    "_keyboard_shortcuts": 21,
+    "_customizing_the_appearance": 22,
+    "_color_theme_picker": 22,
+    "_light_dark_toggle": 22,
+    "_typical_workflows": 23,
+    "_scenario_1_generating_an_sbom_from_an_rpm_list": 23,
+    "_scenario_1b_generating_an_sbom_from_an_oci_image": 23,
+    "_scenario_2_generating_an_sbom_then_analyzing_vulnerabilities_with_grype": 23,
+    "_scenario_2b_cross_checking_osv_scanner_and_trivy_results": 23,
+    "_scenario_2c_filtering_cves_by_publication_period": 23,
+    "_scenario_3_assessing_sbom_quality_with_sbomqs": 23,
+    "_scenario_4_asciidoc_pdf_report": 23,
+    "_scan_subcommand_cve_analysis_from_the_command_line": 24,
+    "_options": 24,
+    "_exit_codes": 24,
+    "_examples": 24,
+    "_output_format": 24,
+    "_troubleshooting": 25,
+    "_sbom_generator_not_found": 25,
+    "_syft_skopeo_cdxgen_not_found": 25,
+    "_oci_analysis_failure": 25,
+    "_grype_not_found": 25,
+    "_osv_scanner_not_found": 25,
+    "_trivy_not_found": 25,
+    "_the_trivy_database_is_outdated": 25,
+    "_no_vulnerability_detected_despite_a_loaded_sbom": 25,
+    "_license_warnings": 25,
+    "_the_sbomqs_score_does_not_appear": 25,
+    "_the_pdf_conversion_fails": 25
   }
 }

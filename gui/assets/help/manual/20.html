@@ -1,55 +1,24 @@
 
-<h2 id="sec-raccourcis">21. Raccourcis clavier</h2>
+<h2 id="sec-raccourcis">21. Onglet Suivi</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Le bouton <strong>⌨</strong> de la barre de titre (ou <strong>Ctrl+/</strong>) affiche cette liste.</p>
+<p>Deux outils dans un même onglet :</p>
 </div>
-<table class="tableblock frame-all grid-all stretch">
-<colgroup>
-<col style="width: 40%;">
-<col style="width: 60%;">
-</colgroup>
-<thead>
-<tr>
-<th class="tableblock halign-left valign-top">Raccourci</th>
-<th class="tableblock halign-left valign-top">Action</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Ctrl+Entrée</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Lancer la génération (même validation que le bouton)</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Échap</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Arrêter l’exécution en cours</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Ctrl+1</strong> … <strong>Ctrl+9</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Aller à l’onglet 1 à 9</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Ctrl+Page suivante</strong> / <strong>Ctrl+Page précédente</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Onglet suivant / précédent (en boucle)</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>F1</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Ouvrir ce manuel</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Ctrl+/</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Afficher la liste des raccourcis</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>F3</strong> / <strong>Maj+F3</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Dans le manuel : occurrence suivante / précédente de la recherche</p></td>
-</tr>
-</tbody>
-</table>
 <div class="paragraph">
-<p>Dans les tableaux, <strong>Tab</strong> et les flèches parcourent les lignes ; <strong>Entrée</strong> ou
-<strong>Espace</strong> ouvre la fiche d’une ligne. En thème sombre, les zones à fond clair
-(bandeaux, lignes « vue par un seul scanner », lignes de comparaison) gardent un
-texte sombre lisible.</p>
+<p><strong>Évolution des CVE (<code>watch</code>).</strong> <strong>Dossier d’état…</strong> ouvre le dossier <code>--state-dir</code> utilisé par
+<code>sbom_generator watch</code>. Pour chaque SBOM suivi, une carte affiche le nombre de CVE du
+dernier passage, sa variation depuis le passage précédent (en rouge si elle augmente, en
+vert si elle baisse), la répartition par sévérité et un graphique : une barre empilée par
+passage (les 60 derniers), les plus récents à droite. <strong>Actualiser</strong> relit le dossier. Les
+historiques sont écrits par <code>watch</code> à chaque passage (voir le guide d’usage du CLI) ; sans
+passage, l’onglet l’indique.</p>
+</div>
+<div class="paragraph">
+<p><strong>Vérification de signature.</strong> Choisissez le SBOM, éventuellement son bundle (par défaut
+<code>&lt;sbom&gt;.bundle</code>, écrit par <code>--sign</code>), puis la <strong>clé publique cosign</strong> — ou l'<strong>identité du
+certificat</strong> et l'<strong>émetteur OIDC</strong> pour une signature sans clé. <strong>Vérifier</strong> lance
+<code>sbom_generator verify</code> (cosign requis) : « Signature valide », « Signature INVALIDE » ou
+« Vérification impossible », avec la sortie de la commande en dessous. Le bouton reste
+grisé tant que le SBOM et la clé (ou l’identité et l’émetteur) ne sont pas renseignés.</p>
 </div>
 </div>

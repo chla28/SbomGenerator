@@ -1,54 +1,23 @@
 
-<h2 id="sec-shortcuts">21. Keyboard shortcuts</h2>
+<h2 id="sec-shortcuts">21. Monitoring tab</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>The <strong>⌨</strong> button in the title bar (or <strong>Ctrl+/</strong>) shows this list.</p>
+<p>Two tools in one tab:</p>
 </div>
-<table class="tableblock frame-all grid-all stretch">
-<colgroup>
-<col style="width: 40%;">
-<col style="width: 60%;">
-</colgroup>
-<thead>
-<tr>
-<th class="tableblock halign-left valign-top">Shortcut</th>
-<th class="tableblock halign-left valign-top">Action</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Ctrl+Enter</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Start the generation (same validation as the button)</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Esc</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Stop the running task</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Ctrl+1</strong> … <strong>Ctrl+9</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Go to tab 1 to 9</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Ctrl+Page Down</strong> / <strong>Ctrl+Page Up</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Next / previous tab (wraps around)</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>F1</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Open this manual</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>Ctrl+/</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Show the shortcut list</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>F3</strong> / <strong>Shift+F3</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">In the manual: next / previous search match</p></td>
-</tr>
-</tbody>
-</table>
 <div class="paragraph">
-<p>In tables, <strong>Tab</strong> and the arrow keys move between rows; <strong>Enter</strong> or <strong>Space</strong> opens a
-row’s detail. In dark theme, light-background areas (banners, "seen by a single
-scanner" rows, comparison rows) keep a readable dark text.</p>
+<p><strong>CVE evolution (<code>watch</code>).</strong> <strong>State folder…</strong> opens the <code>--state-dir</code> folder used by
+<code>sbom_generator watch</code>. For each monitored SBOM, a card shows the number of CVEs of the
+last run, its change since the previous run (red when it grows, green when it drops), the
+split by severity and a chart: one stacked bar per run (the last 60), most recent on the
+right. <strong>Refresh</strong> rereads the folder. Histories are written by <code>watch</code> at each run (see the
+CLI usage guide); with no run yet, the tab says so.</p>
+</div>
+<div class="paragraph">
+<p><strong>Signature verification.</strong> Choose the SBOM, optionally its bundle (default
+<code>&lt;sbom&gt;.bundle</code>, written by <code>--sign</code>), then the <strong>cosign public key</strong> — or the <strong>certificate
+identity</strong> and the <strong>OIDC issuer</strong> for a keyless signature. <strong>Verify</strong> runs
+<code>sbom_generator verify</code> (cosign required): "Valid signature", "INVALID signature" or
+"Verification impossible", with the command output below. The button stays disabled until
+the SBOM and the key (or the identity and the issuer) are filled in.</p>
 </div>
 </div>

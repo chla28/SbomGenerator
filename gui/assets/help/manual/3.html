@@ -41,7 +41,16 @@ automatiquement à chaque démarrage. La commande CLI équivalente s’affiche
 sous le bouton <strong>▶ Générer le SBOM</strong> et se met à jour en temps réel.</p>
 </div>
 <div class="paragraph">
-<p><strong>Panneau droit — Résultats</strong> : quinze onglets — Progression (avec export
+<p><strong>Panneau droit — Résultats</strong> : une barre à deux niveaux. Cinq sections — <strong>Générer</strong>,
+<strong>Explorer</strong>, <strong>Vulnérabilités</strong>, <strong>Conformité</strong> et <strong>Outils</strong> — regroupent les onglets ; cliquer
+une section rouvre le dernier onglet qu’on y avait ouvert. Le bouton <strong>⚙</strong> (<em>Choisir les
+onglets affichés</em>) masque les onglets inutiles, le choix est mémorisé ; un onglet masqué
+reste accessible par la palette de commandes (<strong>Ctrl+K</strong>, bouton <strong>🔍</strong>), qui trouve aussi
+les actions (lancer, arrêter, aide). Au démarrage, la dernière génération réussie est
+rouverte : ses fichiers sont de nouveau proposés à tous les onglets.</p>
+</div>
+<div class="paragraph">
+<p>Les dix-sept onglets sont : Progression (avec export
 des logs et résumé), Résultats (fichiers + score sbomqs), Tableau de bord
 (synthèse CVE multi-scanners, remédiation, sessions, VEX), Tâches (file d’attente
 d’analyses), Grype, OSV-Scanner et Trivy (analyses CVE),
@@ -50,8 +59,9 @@ Conformité CRA (rapport de conformité Cyber Resilience Act), Qualité SBOM
 composants du SBOM), Comparaison SBOM (diff de deux SBOM), Fusion SBOM
 (combine plusieurs SBOM en un seul), Licences SBOM (visualisation des licences du
 SBOM et rapport de conformité AsciiDoc, Markdown, HTML, CSV ou JSON), Visionneuse SBOM (exploration
-interactive d’un fichier SBOM externe) et Aperçu (prévisualisation du
-contenu SBOM).</p>
+interactive d’un fichier SBOM externe), Aperçu (prévisualisation du
+contenu SBOM) et Suivi (évolution des CVE relevées par <code>watch</code>, vérification de
+signature).</p>
 </div>
 <div class="paragraph">
 <p>Le bouton <strong>❓</strong> dans la barre de titre ouvre ce manuel utilisateur directement
@@ -63,7 +73,7 @@ chapitres par titre <strong>et</strong> par contenu au fur et à mesure de la fr
 extrait du passage trouvé s’affiche sous le titre du chapitre concerné. Dans le
 chapitre affiché, les occurrences sont <strong>surlignées</strong> et une barre indique « Occurrence
 n sur N » avec les boutons ▲ ▼ (ou <strong>F3</strong> / <strong>Maj+F3</strong>, ou <strong>Entrée</strong> dans le champ de
-recherche). Le bouton <strong>⌨</strong> affiche les raccourcis clavier (<a href="#sec-raccourcis">Raccourcis clavier</a>).</p>
+recherche). Le bouton <strong>⌨</strong> affiche les raccourcis clavier (<a href="#sec-raccourcis">Onglet Suivi</a>).</p>
 </div>
 <div class="paragraph">
 <p>Le bouton <strong>🌙 / ☀</strong> dans la barre de titre bascule entre mode sombre et
