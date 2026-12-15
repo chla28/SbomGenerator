@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-15
+
 ### Added
 - **`system --containers` for all accounts**: run as root, it also reads the images and running containers of every account with a rootless Podman or Docker storage (service accounts included), under that account's identity (`runuser`). Files prefixed with the account name (`machine.alice.image-…`).
 
