@@ -3746,6 +3746,15 @@ target, `<base>.image-<name>` / `<base>.container-<name>`; a failure does not st
 others. Tests: `test/unit/container_inventory_test.dart` and, with a fake `podman` first in
 the `PATH`, `test/integration/system_test.dart`.
 
+*Accounts.* `EngineAccess` describes under which identity to query the engines: the
+current account (direct command) or another one (`runuser -u NAME -- env HOME=… XDG_RUNTIME_DIR=/run/user/UID <engine> …`,
+no shell, hence valid for a `nologin` account). `discoverContainerAccounts` reads
+`/etc/passwd` (except root and `nobody`) and keeps the accounts whose home has a storage;
+`listAllContainers(allAccounts: true)` — reserved to root — returns one `ContainerScan`
+per account. `save` and `export` write to standard output, copied to a file by
+`streamToFile`: the owning account needs no write permission in root's temporary folder.
+Without `/run/user/UID`, `ps` is not run and a warning says so.
+
 Two defects shared with image analysis were fixed for this use: continuation lines of a
 `METADATA` header (`    name: …`) are no longer read as headers, and `RequirementsParser`
 ignores what is not a PEP 508 requirement (prose, paths, URLs) — a walk of `/usr` meets

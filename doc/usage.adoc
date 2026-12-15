@@ -1005,9 +1005,19 @@ ensuite : prévoir de la place dans le dossier temporaire pour la plus grosse im
 image qui porte plusieurs étiquettes n'est analysée qu'une fois. Le système de fichiers
 d'un conteneur en cours (qui peut différer de son image : paquets installés à chaud) est
 exporté (`podman export`), extrait sans propriétaires ni périphériques, puis lu comme un
-système (RPM, dpkg, APK, JAR, Python, npm). Seuls les conteneurs du moteur de
-l'utilisateur courant sont vus : en root, ceux de root, pas ceux des autres comptes. Les
-options de génération (`-f`, `--supplier`, `--sign`…) sont transmises à chaque analyse ; une
+système (RPM, dpkg, APK, JAR, Python, npm).
+
+*Autres comptes.* Lancé en root, `system --containers` lit aussi, pour chaque compte de
+`/etc/passwd` (service compris) dont le dossier personnel contient un stockage
+(`~/.local/share/containers/storage` ou `~/.local/share/docker`), les images et les
+conteneurs en cours **sous l'identité de ce compte** (`runuser -u`) : le stockage rootless
+d'un compte n'est exploitable proprement que par lui. Leurs fichiers portent le nom du
+compte, `machine.alice.image-…` et `machine.alice.container-…`, ceux de root restant
+sans préfixe. Une image présente chez plusieurs comptes est analysée pour chacun. Podman
+rootless ne garde l'état de ses conteneurs en cours que dans `/run/user/UID`, qui n'existe
+que pendant une session ou avec `loginctl enable-linger` : sans lui, les images du compte
+sont analysées et la commande signale que ses conteneurs en cours sont invisibles. Sans
+root, seul le compte courant est lu. Les options de génération (`-f`, `--supplier`, `--sign`…) sont transmises à chaque analyse ; une
 analyse en échec est signalée sans arrêter les autres.
 
 *Limites.* Pas de relations de dépendance pour les paquets RPM de la machine

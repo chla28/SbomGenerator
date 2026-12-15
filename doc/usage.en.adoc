@@ -999,9 +999,19 @@ with the `--oci-tool` backend (syft by default); the archive is deleted afterwar
 room in the temporary folder for the largest image. An image with several tags is analysed
 once. The file system of a running container (which can differ from its image: packages
 installed on the fly) is exported (`podman export`), extracted without owners or devices,
-then read as a system (RPM, dpkg, APK, JAR, Python, npm). Only the containers of the
-current user's engine are seen: as root, root's, not those of other accounts. Generation
-options (`-f`, `--supplier`, `--sign`…) are passed to each analysis; a failed analysis is
+then read as a system (RPM, dpkg, APK, JAR, Python, npm).
+
+*Other accounts.* Run as root, `system --containers` also reads, for each account of
+`/etc/passwd` (service accounts included) whose home folder holds a storage
+(`~/.local/share/containers/storage` or `~/.local/share/docker`), the images and running
+containers **under that account's identity** (`runuser -u`): an account's rootless storage
+is only properly usable by that account. Their files carry the account name,
+`machine.alice.image-…` and `machine.alice.container-…`, root's staying unprefixed. An
+image present in several accounts is analysed for each. Rootless Podman only keeps the
+state of its running containers in `/run/user/UID`, which exists only during a session or
+with `loginctl enable-linger`: without it, the account's images are analysed and the
+command reports that its running containers are invisible. Without root, only the current
+account is read. Generation options (`-f`, `--supplier`, `--sign`…) are passed to each analysis; a failed analysis is
 reported without stopping the others.
 
 *Limits.* No dependency relations for the machine's RPM packages (Debian ones are read); Python virtual environments outside the roots are not scanned (add them with `--scan-dir`).

@@ -3758,6 +3758,16 @@ lui-même pour chaque cible : `--image <archive> --oci-tool …` pour une image,
 `test/unit/container_inventory_test.dart` et, avec un faux `podman` en tête du `PATH`,
 `test/integration/system_test.dart`.
 
+*Comptes.* `EngineAccess` décrit sous quelle identité interroger les moteurs : le compte
+courant (commande directe) ou un autre compte (`runuser -u NOM -- env HOME=… XDG_RUNTIME_DIR=/run/user/UID <moteur> …`,
+sans shell, donc valable pour un compte `nologin`). `discoverContainerAccounts` lit
+`/etc/passwd` (hors root et `nobody`) et garde les comptes dont le dossier personnel a un
+stockage ; `listAllContainers(allAccounts: true)` — réservé à root — renvoie un
+`ContainerScan` par compte. `save` et `export` écrivent sur la sortie standard, copiée dans
+un fichier par `streamToFile` : le compte propriétaire n'a pas besoin de droit d'écriture
+dans le dossier temporaire de root. Sans `/run/user/UID`, `ps` n'est pas lancé et un
+avertissement le dit.
+
 Deux défauts partagés avec l'analyse d'image ont été corrigés pour cet usage : les
 lignes de continuation d'un en-tête `METADATA` (`    name: …`) ne sont plus lues comme
 des en-têtes, et `RequirementsParser` ignore ce qui n'est pas une exigence PEP 508

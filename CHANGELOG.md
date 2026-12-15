@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- **`system --containers` pour tous les comptes** : lancé en root, il lit aussi les images et conteneurs en cours de chaque compte ayant un stockage Podman ou Docker rootless (service compris), sous l'identité de ce compte (`runuser`). Fichiers préfixés du nom du compte (`machine.alice.image-…`).
+
 ## [1.13.0] - 2026-12-15
 
 ### Added
