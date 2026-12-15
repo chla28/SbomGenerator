@@ -257,6 +257,9 @@ class HostInventory {
   final String? home;
   final bool Function(String path) isManifest;
 
+  /// Référence portée par les composants (`host:<nom>` par défaut).
+  final String? ref;
+
   HostInventory({
     this.skip = const {},
     required this.scanDirs,
@@ -266,10 +269,11 @@ class HostInventory {
     String? hostname,
     this.home,
     required this.isManifest,
+    this.ref,
   })  : run = run ?? runTool,
         hostname = hostname ?? Platform.localHostname;
 
-  String get _hostRef => 'host:$hostname';
+  String get _hostRef => ref ?? 'host:$hostname';
 
   Future<HostScan> collect() async {
     final warnings = <String>[];
@@ -355,7 +359,9 @@ class HostInventory {
   }
 
   Future<List<String>> _pythonDirs() async {
-    if (!want('python')) return const [];
+    // Hors machine locale (rootfs de conteneur), les outils de l'hôte ne
+    // décrivent pas les dossiers à parcourir.
+    if (!want('python') || rootDir.isNotEmpty) return const [];
     final r = await run('python3', [
       '-c',
       'import site,sysconfig,json;'
@@ -373,7 +379,7 @@ class HostInventory {
   }
 
   Future<List<String>> _npmDirs() async {
-    if (!want('npm')) return const [];
+    if (!want('npm') || rootDir.isNotEmpty) return const [];
     final r = await run('npm', ['root', '-g']);
     final dir = '${r.stdout}'.trim();
     return r.exitCode == 0 && dir.isNotEmpty && Directory(dir).existsSync()

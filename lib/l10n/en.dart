@@ -1372,4 +1372,23 @@ const Map<String, String> catalogEn = {
       '… and {n} more warning(s) (--verbose to show them all)',
   '{packages} paquet(s) installé(s) et {files} fichier(s) de projet trouvés sur {hostname}.':
       '{packages} installed package(s) and {files} project file(s) found on {hostname}.',
+  'Sous-commande system : analyse aussi les images locales de Podman et\nDocker (--oci-tool) et les conteneurs en cours d\'exécution ; un SBOM\npar image ou conteneur est écrit à côté de celui de la machine.':
+      'system subcommand: also analyses the local Podman and Docker images\n(--oci-tool) and the running containers; one SBOM per image or container is\nwritten next to the machine\'s one.',
+  '--containers n\'existe qu\'avec la sous-commande system.':
+      '--containers only exists with the system subcommand.',
+  'Recherche des images et conteneurs (podman, docker)…':
+      'Looking for images and containers (podman, docker)…',
+  'Aucune image ni conteneur en cours trouvé.':
+      'No image or running container found.',
+  '{images} image(s) locale(s), {running} conteneur(s) en cours.':
+      '{images} local image(s), {running} running container(s).',
+  '{kind} {name} : analyse en échec (code {code})':
+      '{kind} {name}: analysis failed (code {code})',
+  'Image {label}…': 'Image {label}…',
+  'image {label} : export impossible : {err}':
+      'image {label}: export failed: {err}',
+  'Conteneur {name} ({image})…': 'Container {name} ({image})…',
+  'conteneur {name} : export impossible : {err}':
+      'container {name}: export failed: {err}',
+  '{n} analyse(s) de conteneur en échec.': '{n} container analysis(es) failed.',
 };

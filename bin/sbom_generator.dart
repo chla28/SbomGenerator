@@ -52,6 +52,7 @@ import 'package:sbom_generator/scan_report_generator.dart';
 import 'package:sbom_generator/license_report_generator.dart';
 import 'package:sbom_generator/vuln_enrichment.dart';
 import 'package:sbom_generator/cra_report.dart';
+import 'package:sbom_generator/container_inventory.dart';
 import 'package:sbom_generator/host_inventory.dart';
 import 'package:sbom_generator/i18n.dart';
 import 'package:sbom_generator/tool_runner.dart';
@@ -359,6 +360,12 @@ Future<void> _runGenerate(List<String> arguments) async {
       help: tr('Signe le SBOM généré avec cosign (requiert cosign installé).\nLa clé est lue depuis les variables d\'environnement cosign standard.'),
     )
     ..addFlag('system', negatable: false, hide: true)
+    ..addOption('rootfs', hide: true)
+    ..addFlag(
+      'containers',
+      negatable: false,
+      help: tr('Sous-commande system : analyse aussi les images locales de Podman et\nDocker (--oci-tool) et les conteneurs en cours d\'exécution ; un SBOM\npar image ou conteneur est écrit à côté de celui de la machine.'),
+    )
     ..addMultiOption(
       'scan-dir',
       help: tr('Sous-commande system : racine à parcourir pour les projets (lockfiles,\nmanifestes), les JAR et les paquets Python et npm. Répétable.\nDéfaut : /usr /opt /srv /var/www (et le dossier personnel de root).'),
@@ -411,10 +418,17 @@ Future<void> _runGenerate(List<String> arguments) async {
   }
 
   final systemScan = args['system'] as bool;
+  final rootfsDir = args['rootfs'] as String?;
+  final scanContainers = args['containers'] as bool;
+  if (scanContainers && !systemScan) {
+    _err(tr('--containers n\'existe qu\'avec la sous-commande system.'));
+    exit(1);
+  }
   if (!args.wasParsed('input') &&
       !args.wasParsed('image') &&
       !args.wasParsed('binary') &&
-      !systemScan) {
+      !systemScan &&
+      rootfsDir == null) {
     _err(tr('Au moins une source est requise : --input, --image ou --binary.'));
     _printUsage(parser);
     exit(1);
@@ -710,6 +724,18 @@ Future<void> _runGenerate(List<String> arguments) async {
     hostPackages.addAll(host.packages);
     hostOs = host.os;
     packageRefs.addAll(host.manifestFiles);
+  }
+  // Système de fichiers d'un conteneur en cours, déjà extrait (voir --containers).
+  if (rootfsDir != null) {
+    final root = await HostInventory(
+      rootDir: rootfsDir,
+      scanDirs: [rootfsDir],
+      skip: {'gem', 'go', 'cargo', 'flatpak', 'snap', 'disk'},
+      ref: 'rootfs:${docName ?? 'conteneur'}',
+      isManifest: (_) => false,
+    ).collect();
+    hostPackages.addAll(root.packages);
+    hostOs = root.os;
   }
 
   // --- Expand manifest/lockfiles (preprocess before the main loop) ---
@@ -1362,9 +1388,114 @@ Future<void> _runGenerate(List<String> arguments) async {
     }
   }
 
+  if (scanContainers) {
+    await _scanContainers(
+      outBase: _basePath(outputPath),
+      formats: formats,
+      ociTool: ociTool,
+      supplier: supplierFallback,
+      cycloneDxVersion: cycloneDxVersion,
+      sign: signSbom,
+      verbose: verbose,
+    );
+  }
+
   if (policyFailures > 0) {
     stderr.writeln(tr('\n{policyFailures} politique(s) violée(s) — code retour 2', {'policyFailures': policyFailures}));
     exit(2);
+  }
+}
+
+/// Un SBOM par image locale et par conteneur en cours, écrits à côté de celui
+/// de la machine (`<base>.image-<nom>.*`, `<base>.container-<nom>.*`). Chaque
+/// analyse est une exécution du programme lui-même : mêmes formats et mêmes
+/// options, et un échec n'arrête pas les autres.
+Future<void> _scanContainers({
+  required String outBase,
+  required List<String> formats,
+  required String ociTool,
+  required String supplier,
+  required String cycloneDxVersion,
+  required bool sign,
+  required bool verbose,
+}) async {
+  print(tr('Recherche des images et conteneurs (podman, docker)…'));
+  final found = await listContainers();
+  if (found.isEmpty) {
+    print(tr('Aucune image ni conteneur en cours trouvé.'));
+    return;
+  }
+  print(tr('{images} image(s) locale(s), {running} conteneur(s) en cours.', {
+    'images': found.images.length,
+    'running': found.running.length,
+  }));
+
+  List<String> common(String out, String name) => [
+        '--lang',
+        currentLang.name,
+        '-f',
+        formats.join(','),
+        '-o',
+        out,
+        '-n',
+        name,
+        '--cyclonedx-version',
+        cycloneDxVersion,
+        if (supplier.isNotEmpty) ...['--supplier', supplier],
+        if (sign) '--sign',
+      ];
+
+  var failed = 0;
+  Future<void> analyze(String kind, String name, Directory work,
+      List<String> sourceArgs) async {
+    final out = '$outBase.$kind-${containerFileName(name)}';
+    final self = _selfCommand();
+    final r = await Process.run(
+        self.first, [...self.skip(1), ...sourceArgs, ...common(out, name)]);
+    if (r.exitCode != 0) {
+      failed++;
+      stderr.writeln('⚠  ${tr('{kind} {name} : analyse en échec (code {code})', {'kind': kind, 'name': name, 'code': r.exitCode})}');
+      if (verbose) stderr.writeln('${r.stderr}'.trim());
+    } else {
+      print('  → $out${_formatExtension(formats.first)}');
+    }
+  }
+
+  for (final image in found.images) {
+    final work = await Directory.systemTemp.createTemp('sbom_image_');
+    try {
+      print(tr('Image {label}…', {'label': image.label}));
+      final tar = '${work.path}/image.tar';
+      final err = await saveImage(image, tar);
+      if (err != null) {
+        failed++;
+        stderr.writeln('⚠  ${tr('image {label} : export impossible : {err}', {'label': image.label, 'err': err})}');
+        continue;
+      }
+      await analyze('image', image.label, work,
+          ['--image', tar, '--oci-tool', ociTool]);
+    } finally {
+      await work.delete(recursive: true);
+    }
+  }
+
+  for (final c in found.running) {
+    final work = await Directory.systemTemp.createTemp('sbom_container_');
+    try {
+      print(tr('Conteneur {name} ({image})…', {'name': c.name, 'image': c.image}));
+      final err = await exportContainerRootfs(c, work);
+      if (err != null) {
+        failed++;
+        stderr.writeln('⚠  ${tr('conteneur {name} : export impossible : {err}', {'name': c.name, 'err': err})}');
+        continue;
+      }
+      await analyze('container', c.name, work, ['--rootfs', '${work.path}/rootfs']);
+    } finally {
+      await work.delete(recursive: true);
+    }
+  }
+  if (failed > 0) {
+    stderr.writeln('⚠  ${tr('{n} analyse(s) de conteneur en échec.', {'n': failed})}');
   }
 }
 
