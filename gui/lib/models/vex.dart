@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'vuln_links.dart';
 
 // Noyau VEX de la GUI : lecture et écriture OpenVEX / CycloneDX VEX / CSAF. Reprend
 // les règles de `lib/vex.dart` du CLI (états, justifications, correspondance
@@ -188,7 +189,7 @@ Map<String, dynamic> buildOpenVex(
   'statements': [
     for (final s in statements)
       {
-        'vulnerability': {'name': s.vulnId},
+        'vulnerability': {'@id': vulnUrl(s.vulnId), 'name': s.vulnId},
         if (s.products.isNotEmpty)
           'products': [
             for (final p in s.products) {'@id': p},
@@ -232,6 +233,7 @@ Map<String, dynamic> buildCycloneDxVex(
     for (final s in statements)
       {
         'id': s.vulnId,
+        'source': {'url': vulnUrl(s.vulnId)},
         'analysis': {
           'state': switch (s.status) {
             'not_affected' => 'not_affected',
@@ -424,6 +426,9 @@ Map<String, dynamic> buildCsafVex(
         'ids': [
           {'system_name': 'vulnerability', 'text': e.key},
         ],
+      'references': [
+        {'category': 'external', 'summary': e.key, 'url': vulnUrl(e.key)},
+      ],
       'product_status': status,
       if (flags.isNotEmpty) 'flags': flags,
       if (threats.isNotEmpty) 'threats': threats,

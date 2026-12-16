@@ -25,6 +25,7 @@ import '../services/scan_enrichment.dart';
 import 'cve_detail.dart';
 import 'help_icon.dart';
 import 'pdf_report.dart';
+import '../models/vuln_links.dart';
 
 // ─── Couleurs de sévérité ───────────────────────────────────────────────────
 
@@ -1487,6 +1488,7 @@ class _VulnTableViewState<T extends VulnRow> extends State<VulnTableView<T>> {
         widget.csvHeader,
         if (_hasExploit) _exploitHeaders.join(','),
         if (withLayers) tr('Couche(s)'),
+        'URL',
       ].join(','),
     );
     for (final v in rows) {
@@ -1494,6 +1496,7 @@ class _VulnTableViewState<T extends VulnRow> extends State<VulnTableView<T>> {
         ...widget.csvRow(v),
         if (_hasExploit) ..._exploitCells(v),
         if (withLayers) _layerLabel(v),
+        vulnUrl(v.id),
       ];
       buf.writeln(cells.map(csvEscape).join(','));
     }
@@ -1654,7 +1657,8 @@ class _VulnTableViewState<T extends VulnRow> extends State<VulnTableView<T>> {
       ];
       final formatted = [
         pdfSeverityBadge(cells.first),
-        ...cells.skip(1).map(adocEscape),
+        adocVulnLink(v.id),
+        ...cells.skip(2).map(adocEscape),
       ];
       buf.writeln('| ${formatted.join(' | ')}');
     }

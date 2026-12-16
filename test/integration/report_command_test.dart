@@ -6,6 +6,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 import 'package:test/test.dart';
+import 'package:sbom_generator/vuln_links.dart';
 
 void main() {
   late Directory tmp;
@@ -46,13 +47,13 @@ void main() {
     var adoc = File(out).readAsStringSync();
     expect(adoc, contains('== Executive summary'));
     expect(adoc, contains('== Remediation'));
-    expect(adoc, contains('=== CVE-2'));
+    expect(adoc, contains('=== ${adocVulnLink('CVE-2')}'));
 
     r = await cli(
         ['report', '-i', f.path, '-f', 'asciidoc', '-s', 'high', '-o', out]);
     adoc = File(out).readAsStringSync();
-    expect(adoc, contains('=== CVE-1'));
-    expect(adoc, isNot(contains('=== CVE-2')));
+    expect(adoc, contains('=== ${adocVulnLink('CVE-1')}'));
+    expect(adoc, isNot(contains('=== ${adocVulnLink('CVE-2')}')));
     expect(adoc, contains('1 of 2 unique CVEs'));
   });
 
@@ -103,10 +104,10 @@ void main() {
     });
     final out = '${tmp.path}/o.adoc';
     var r = await cli(['report', '-i', f.path, '-f', 'asciidoc', '-o', out]);
-    expect(File(out).readAsStringSync(), isNot(contains('=== CVE-1')));
+    expect(File(out).readAsStringSync(), isNot(contains('=== ${adocVulnLink('CVE-1')}')));
     r = await cli(
         ['report', '-i', f.path, '-f', 'asciidoc', '--no-vex', '-o', out]);
-    expect(File(out).readAsStringSync(), contains('=== CVE-1'));
+    expect(File(out).readAsStringSync(), contains('=== ${adocVulnLink('CVE-1')}'));
     final vex = write('v.json', {
       '@context': 'https://openvex.dev/ns/v0.2.0',
       'statements': [
@@ -123,7 +124,7 @@ void main() {
       '-o', out,
     ]);
     expect(r.exitCode, 0, reason: '${r.stderr}');
-    expect(File(out).readAsStringSync(), isNot(contains('=== CVE-1')),
+    expect(File(out).readAsStringSync(), isNot(contains('=== ${adocVulnLink('CVE-1')}')),
         reason: 'le VEX fourni s\'applique même avec --no-vex');
   });
 

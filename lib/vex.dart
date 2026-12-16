@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'i18n.dart';
 import 'models.dart' show generateUuidV4;
+import 'vuln_links.dart';
 
 /// États VEX normalisés (vocabulaire OpenVEX).
 const vexStatuses = {
@@ -363,7 +364,7 @@ Map<String, dynamic> buildOpenVex({
       'statements': [
         for (final s in statements)
           {
-            'vulnerability': {'name': s.vulnId},
+            'vulnerability': {'@id': vulnUrl(s.vulnId), 'name': s.vulnId},
             if (s.products.isNotEmpty)
               'products': [
                 for (final p in s.products) {'@id': p},
@@ -416,6 +417,7 @@ Map<String, dynamic> buildCycloneDxVex({
         for (final s in e.value)
           {
             'id': e.key,
+            'source': {'url': vulnUrl(e.key)},
             'analysis': {
               'state': switch (s.status) {
                 'not_affected' => 'not_affected',
@@ -500,6 +502,9 @@ Map<String, dynamic> buildCsafVex({
         'ids': [
           {'system_name': 'vulnerability', 'text': e.key},
         ],
+      'references': [
+        {'category': 'external', 'summary': e.key, 'url': vulnUrl(e.key)},
+      ],
       'product_status': status,
       if (flags.isNotEmpty) 'flags': flags,
       if (threats.isNotEmpty) 'threats': threats,

@@ -23,6 +23,7 @@ import 'sbom_reader.dart';
 import 'vuln_enrichment.dart';
 import 'i18n.dart';
 import 'spdx3_view.dart';
+import 'vuln_links.dart';
 
 // `cra` réutilise le rendu PDF partagé de `scan_report_generator.dart`.
 export 'scan_report_generator.dart' show renderAsciiDocToPdf;
@@ -801,7 +802,7 @@ class CraReportGenerator {
       } else {
         b.writeln(tr('[.verdict-urgent]*{noFix} vulnérabilité(s) sans correctif disponible* — à adresser et remédier sans délai (Annexe I §2 point 2) :', {'noFix': noFix.length}));
         b.writeln();
-        b.writeln(noFix.take(40).map((id) => '`$id`').join(', ') +
+        b.writeln(noFix.take(40).map((id) => adocVulnLink(id, label: '`$id`')).join(', ') +
             (noFix.length > 40 ? ', … (+${noFix.length - 40})' : ''));
       }
       b.writeln();
@@ -821,7 +822,7 @@ class CraReportGenerator {
         for (final id in kev) {
           final e = _ex(id);
           final d = e.kevDateAdded;
-          b.writeln('| `$id` '
+          b.writeln('| ${adocVulnLink(id, label: '`$id`')} '
               '| ${d != null ? '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}' : '—'} '
               '| ${(_cves[id]?.hasFix ?? false) ? tr('oui') : tr('[.verdict-urgent]*non*')}');
         }
@@ -936,10 +937,14 @@ class CraReportGenerator {
                   'low': sevCount('low'),
                 },
                 'withoutFix': cvesWithoutFix,
+                'withoutFixUrls': {
+                  for (final id in cvesWithoutFix) id: vulnUrl(id),
+                },
                 'activelyExploited': [
                   for (final id in kevCves)
                     {
                       'cve': id,
+                      'url': vulnUrl(id),
                       'kevDateAdded': _ex(id)
                           .kevDateAdded
                           ?.toIso8601String()

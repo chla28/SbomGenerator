@@ -7,6 +7,7 @@ import 'remediation.dart';
 import 'report_input.dart';
 import 'vex.dart';
 import 'vuln_enrichment.dart';
+import 'vuln_links.dart';
 
 /// Évolution entre un rapport de référence et le rapport courant, par couple
 /// (CVE normalisée, nom de paquet).
@@ -652,7 +653,7 @@ class ScanReportGenerator {
         b.writeln('|---|---|:-:|:-:|:-:|${_hasLayers ? '---|' : ''}');
         for (final r in rows) {
           b.writeln('| ${r.severity.isEmpty ? "?" : r.severity.toUpperCase()} '
-              '| ${_mdEsc(r.id)} '
+              '| ${mdVulnLink(r.id)} '
               '| ${r.present['grype']! ? '✓' : '—'} '
               '| ${r.present['osv']! ? '✓' : '—'} '
               '| ${r.present['trivy']! ? '✓' : '—'} |'
@@ -672,7 +673,7 @@ class ScanReportGenerator {
           final n = notes[r.id];
           if (n == null) continue;
           final pkg = pkgById[r.id] ?? '';
-          b.writeln('- **${_mdEsc(r.id)}**'
+          b.writeln('- **${mdVulnLink(r.id)}**'
               '${pkg.isEmpty ? '' : ' (`${_mdEsc(pkg)}`)'} — $n');
         }
         b.writeln();
@@ -693,7 +694,7 @@ class ScanReportGenerator {
         b.writeln('|---|---|---|---|:-:|');
         for (final r in kevRows) {
           final e = _exploitFor(r.id);
-          b.writeln('| ${_mdEsc(r.id)} '
+          b.writeln('| ${mdVulnLink(r.id)} '
               '| ${_mdEsc(pkgById[r.id] ?? r.package)} '
               '| ${_fmtDate(e.kevDateAdded)} '
               '| ${_fmtDate(e.kevDueDate)} '
@@ -715,7 +716,7 @@ class ScanReportGenerator {
         b.writeln('|---|---|---|:-:|---|---|---|');
         for (final r in riskRows) {
           final e = _exploitFor(r.id);
-          b.writeln('| ${_mdEsc(r.id)} '
+          b.writeln('| ${mdVulnLink(r.id)} '
               '| ${r.severity.isEmpty ? "?" : r.severity.toUpperCase()} '
               '| ${_mdEsc(pkgById[r.id] ?? r.package)} '
               '| ${e.inKev ? '✓' : '—'} '
@@ -765,7 +766,7 @@ class ScanReportGenerator {
       b.writeln();
       for (final e in t.added.entries.take(50)) {
         b.writeln(
-            '- ${tr('nouvelle')} : ${_fmtTrendKey(e.key)} (${frSeverity(e.value)})');
+            '- ${tr('nouvelle')} : ${_fmtTrendKey(e.key, mdVulnLink)} (${frSeverity(e.value)})');
       }
       if (t.added.isNotEmpty) b.writeln();
     }
@@ -775,7 +776,7 @@ class ScanReportGenerator {
       b.writeln(tr('| CVE | Produits | État | Justification |'));
       b.writeln('|---|---|---|---|');
       for (final s in vexStatements) {
-        b.writeln('| ${_mdEsc(s.vulnId)} | '
+        b.writeln('| ${mdVulnLink(s.vulnId)} | '
             '${s.products.isEmpty ? tr('tous') : _mdEsc(s.products.join(', '))} | '
             '${_vexStatusLabel(s.status)} | '
             '${_mdEsc([
@@ -793,7 +794,7 @@ class ScanReportGenerator {
       b.writeln();
       for (final r in rows) {
         final fs = _findingsOf(r.id);
-        b.writeln('### ${r.id}');
+        b.writeln('### ${mdVulnLink(r.id)}');
         b.writeln();
         final withPkg = fs.where((f) => '${f['package'] ?? ''}'.isNotEmpty);
         if (withPkg.isNotEmpty) {
@@ -970,7 +971,7 @@ class ScanReportGenerator {
             '${_hasLayers ? ' | ${tr('Couche(s)')}' : ''}');
         for (final r in rows) {
           b.writeln('| ${_sevBadge(r.severity)} '
-              '| ${_adocEsc(r.id)} '
+              '| ${adocVulnLink(r.id)} '
               '| ${r.present['grype']! ? '✓' : '—'} '
               '| ${r.present['osv']! ? '✓' : '—'} '
               '| ${r.present['trivy']! ? '✓' : '—'}'
@@ -996,7 +997,7 @@ class ScanReportGenerator {
           final n = notes[r.id];
           if (n == null) continue;
           final pkg = pkgById[r.id] ?? '';
-          b.writeln('* *${_adocEsc(r.id)}*'
+          b.writeln('* *${adocVulnLink(r.id)}*'
               '${pkg.isEmpty ? '' : ' (`${_adocEsc(pkg)}`)'} — $n');
         }
         b.writeln();
@@ -1018,7 +1019,7 @@ class ScanReportGenerator {
         b.writeln(tr('| CVE / ID | Paquet | Ajout KEV | Échéance | Rançongiciel'));
         for (final r in kevRows) {
           final e = _exploitFor(r.id);
-          b.writeln('| ${_adocEsc(r.id)} '
+          b.writeln('| ${adocVulnLink(r.id)} '
               '| ${_adocEsc(pkgById[r.id] ?? r.package)} '
               '| ${_fmtDate(e.kevDateAdded)} '
               '| ${_fmtDate(e.kevDueDate)} '
@@ -1043,7 +1044,7 @@ class ScanReportGenerator {
             tr('| Exploit. CVSS | PoC'));
         for (final r in riskRows) {
           final e = _exploitFor(r.id);
-          b.writeln('| ${_adocEsc(r.id)} '
+          b.writeln('| ${adocVulnLink(r.id)} '
               '| ${_sevBadge(r.severity)} '
               '| ${_adocEsc(pkgById[r.id] ?? r.package)} '
               '| ${e.inKev ? '✓' : '—'} '
@@ -1142,9 +1143,11 @@ class ScanReportGenerator {
     b.writeln();
   }
 
-  static String _fmtTrendKey(String key) {
+  static String _fmtTrendKey(String key, String Function(String) link) {
     final i = key.indexOf('|');
-    return i < 0 ? key : '${key.substring(0, i)} (`${key.substring(i + 1)}`)';
+    return i < 0
+        ? link(key)
+        : '${link(key.substring(0, i))} (`${key.substring(i + 1)}`)';
   }
 
   void _adocTrend(StringBuffer b) {
@@ -1179,7 +1182,7 @@ class ScanReportGenerator {
       b.writeln('|===');
       b.writeln(tr('| Sévérité | CVE (paquet)'));
       for (final e in rows.take(50)) {
-        b.writeln('| ${_sevBadge(e.value)} | ${_adocEsc(_fmtTrendKey(e.key))}');
+        b.writeln('| ${_sevBadge(e.value)} | ${_fmtTrendKey(e.key, adocVulnLink)}');
       }
       b.writeln('|===');
       if (rows.length > 50) {
@@ -1216,7 +1219,7 @@ class ScanReportGenerator {
         if (s.justification != null) s.justification!,
         if (s.impactStatement != null) s.impactStatement!,
       ].join(' — ');
-      b.writeln('| ${_adocEsc(s.vulnId)} '
+      b.writeln('| ${adocVulnLink(s.vulnId)} '
           '| ${s.products.isEmpty ? tr('tous') : _adocEsc(s.products.join(', '))} '
           '| ${_vexStatusLabel(s.status)} | ${_adocEsc(why.isEmpty ? '—' : why)}');
     }
@@ -1226,7 +1229,7 @@ class ScanReportGenerator {
       b.writeln('=== ${tr('CVE écartées')}');
       b.writeln();
       for (final h in vexSuppressed) {
-        b.writeln('* *${_adocEsc(h.id)}* (`${_adocEsc(h.package)}`) — '
+        b.writeln('* *${adocVulnLink(h.id)}* (`${_adocEsc(h.package)}`) — '
             '${_vexStatusLabel(h.statement.status)}');
       }
       b.writeln();
@@ -1257,7 +1260,7 @@ class ScanReportGenerator {
     b.writeln();
     for (final r in rows) {
       final fs = _findingsOf(r.id);
-      b.writeln('=== ${_adocEsc(r.id)}');
+      b.writeln('=== ${adocVulnLink(r.id)}');
       b.writeln();
       b.writeln('[cols="<1h,<3a"]');
       b.writeln('|===');

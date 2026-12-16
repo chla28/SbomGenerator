@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:sbom_generator/report_input.dart';
 import 'package:sbom_generator/scan_report_generator.dart';
 import 'package:test/test.dart';
+import 'package:sbom_generator/vuln_links.dart';
 
 Map<String, dynamic> _f(String id, String sev, String pkg,
         {List<String> fixed = const [], String? extra}) =>
@@ -162,7 +163,7 @@ void main() {
     test('détail des CVE, remédiation et description', () {
       final adoc = ScanReportGenerator.fromInput(base).toAsciiDoc();
       expect(adoc, contains('== Détail des CVE'));
-      expect(adoc, contains('=== CVE-1'));
+      expect(adoc, contains('=== ${adocVulnLink('CVE-1')}'));
       expect(adoc, contains('Remote code execution in a library'));
       expect(adoc, contains('https://nvd.nist.gov/vuln/detail/CVE-1'));
       expect(adoc, contains('== Remédiation'));
@@ -192,7 +193,7 @@ void main() {
       final adoc = g.toAsciiDoc();
       expect(adoc, contains('== VEX'));
       expect(adoc, contains('1 CVE écartée(s) par une déclaration VEX'));
-      expect(adoc, isNot(contains('=== CVE-1')));
+      expect(adoc, isNot(contains('=== ${adocVulnLink('CVE-1')}')));
       // applyVex: false : rien n'est écarté.
       final raw = ScanReportGenerator.fromInput(withVex, applyVex: false);
       expect(raw.resultsByScanner['grype'], hasLength(2));
@@ -225,7 +226,7 @@ void main() {
       expect(md, contains('## Remédiation'));
       expect(md, contains('## Tendance'));
       expect(md, contains('## Détail des CVE'));
-      expect(md, contains('### CVE-1'));
+      expect(md, contains('### ${mdVulnLink('CVE-1')}'));
     });
 
     test('barre SVG de répartition dans la section par scanner', () {

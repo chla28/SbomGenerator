@@ -11,6 +11,7 @@ import 'grype_panel.dart';
 import 'osv_panel.dart';
 import 'trivy_panel.dart';
 import 'vuln_shared.dart' show csvEscape, severityFg;
+import '../models/vuln_links.dart';
 
 /// Entrées de remédiation depuis les résultats des trois scanners.
 List<RemediationInput> remediationInputs({
@@ -51,7 +52,7 @@ String _gain(double g) => g.toStringAsFixed(g >= 100 ? 0 : 1);
 
 /// Plan de remédiation en CSV (une ligne par paquet).
 String remediationCsv(List<RemediationItem> items, String header) {
-  final buf = StringBuffer()..writeln(header);
+  final buf = StringBuffer()..writeln('$header,URL');
   for (final i in items) {
     buf.writeln(
       [
@@ -62,6 +63,7 @@ String remediationCsv(List<RemediationItem> items, String header) {
         '${i.kevFixed}',
         '${i.unfixed.length}',
         _gain(i.gain),
+        i.fixed.map((c) => vulnUrl(c.id)).join(' '),
       ].map(csvEscape).join(','),
     );
   }

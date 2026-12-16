@@ -1,6 +1,7 @@
 import 'package:sbom_generator/scan_report_generator.dart';
 import 'package:sbom_generator/vuln_enrichment.dart';
 import 'package:test/test.dart';
+import 'package:sbom_generator/vuln_links.dart';
 
 Map<String, dynamic> _v(String id, String sev) => {
       'id': id,
@@ -42,9 +43,9 @@ void main() {
       // Même vulnérabilité → 1 seule CVE unique, 1 seule ligne inter-scanners.
       expect(gen.toMarkdown(), contains('| CVE uniques (tous scanners) | 1 |'));
       final adoc = gen.toAsciiDoc();
-      expect('| CVE-2026-13221 '.allMatches(adoc).length, 1,
+      expect('| ${adocVulnLink('CVE-2026-13221')} '.allMatches(adoc).length, 1,
           reason: 'une seule ligne de la matrice');
-      expect('=== CVE-2026-13221'.allMatches(adoc).length, 1,
+      expect('=== ${adocVulnLink('CVE-2026-13221')}'.allMatches(adoc).length, 1,
           reason: 'une seule fiche de détail');
       expect(adoc, isNot(contains('DEBIAN-CVE-2026-13221')));
     });
@@ -61,7 +62,7 @@ void main() {
       );
       final adoc = gen.toAsciiDoc();
       // pire sévérité = High (pas Unknown de grype)
-      expect(adoc, contains('| [.sev-high]#ÉLEVÉE# | CVE-2026-9 | ✓ | — | ✓'));
+      expect(adoc, contains('| [.sev-high]#ÉLEVÉE# | ${adocVulnLink('CVE-2026-9')} | ✓ | — | ✓'));
     });
 
     test('note par CVE : Grype won\'t fix + version corrigée annoncée ailleurs',
@@ -93,7 +94,7 @@ void main() {
           gen.cveNotes(), containsPair('CVE-2026-8376', contains('5.40.1-8')));
       final md = gen.toMarkdown();
       expect(md, contains('### Notes par CVE'));
-      expect(md, contains('**CVE-2026-8376** (`perl-base@5.40.1-6`)'));
+      expect(md, contains('**${mdVulnLink('CVE-2026-8376')}** (`perl-base@5.40.1-6`)'));
       expect(md, contains('unstable'));
       expect(gen.toAsciiDoc(), contains('=== Notes par CVE'));
     });
