@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-16
+
+### Added
+- **Liens vers les fiches de vulnérabilités** dans les documents générés : chaque CVE des rapports (vulnérabilités, CRA, export par scanner de la GUI ; PDF, AsciiDoc, Markdown) est un lien vers sa fiche NVD. Les CSV de la GUI ont une colonne `URL`, les VEX (OpenVEX, CycloneDX, CSAF) et le JSON CRA un champ d'URL. Les identifiants sans CVE pointent vers GitHub Advisory (GHSA) ou osv.dev.
+
 ## [1.17.0] - 2026-12-15
 
 ### Changed
