@@ -41,7 +41,7 @@ void main() {
     expect(File('$out.cdx.json').existsSync(), isFalse);
   }, skip: isRoot ? 'exécuté en root' : false);
 
-  test('lockfiles du disque, racine de type device nommée d\'après l\'hôte',
+  test('lockfiles du disque, racine de type platform nommée d\'après l\'hôte',
       () async {
     project();
     final out = '${tmp.path}/m';
@@ -52,7 +52,7 @@ void main() {
     expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
     final doc = jsonDecode(File('$out.cdx.json').readAsStringSync()) as Map;
     final root = doc['metadata']['component'] as Map;
-    expect(root['type'], 'device');
+    expect(root['type'], 'platform');
     expect(root['name'], Platform.localHostname);
     final purls = (doc['components'] as List).map((c) => (c as Map)['purl']);
     expect(purls, contains('pkg:npm/left-pad@1.3.0'));
@@ -185,7 +185,7 @@ esac
       expect(purls, contains(startsWith('pkg:deb/curl@8.0')));
       // Le SBOM de l'hôte reste distinct et ne contient pas le conteneur.
       final host = jsonDecode(File('$out.cdx.json').readAsStringSync()) as Map;
-      expect(host['metadata']['component']['type'], 'device');
+      expect(host['metadata']['component']['type'], 'platform');
       expect((host['components'] as List).map((c) => (c as Map)['purl']),
           isNot(contains(startsWith('pkg:deb/curl'))));
     });

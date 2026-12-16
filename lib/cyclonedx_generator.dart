@@ -110,8 +110,9 @@ class CycloneDxGenerator {
     /// les liens BOM-Link entre SBOM global et SBOM de couche.
     LayerAnnotations? layers,
 
-    /// Type du composant racine (`container` par défaut ; `device` pour une
-    /// machine inventoriée par `system`).
+    /// Type du composant racine (`container` par défaut ; `platform` pour une
+    /// machine inventoriée par `system`). Pas `device` : Trivy refuse alors de
+    /// lire tout le SBOM.
     String rootType = 'container',
   }) {
     if (!supportedSpecVersions.contains(specVersion)) {

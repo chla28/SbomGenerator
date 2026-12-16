@@ -83,7 +83,8 @@ class TrivyRunner {
                 ? stderrBuf.toString().trim()
                 : null;
             controller.add(
-              TrivyDoneEvent(code, stderr: code > 1 ? stderr : null),
+              // Sans --exit-code, tout code non nul est une erreur chez Trivy.
+              TrivyDoneEvent(code, stderr: code != 0 ? stderr : null),
             );
             controller.close();
           });

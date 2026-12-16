@@ -1212,7 +1212,7 @@ Future<void> _runGenerate(List<String> arguments) async {
                 osInfo: ociOs,
                 sdkTools: sdkVersions,
                 layers: layers,
-                rootType: systemScan ? 'device' : 'container');
+                rootType: systemScan ? 'platform' : 'container');
           case 'spdx':
             await SpdxGenerator().writeToFile(pkgs, deps, outPath,
                 documentName: effDocName,
@@ -3171,7 +3171,9 @@ Future<List<Map<String, dynamic>>?> _runTrivy(String sbomFile,
     stderr.writeln(tr('trivy: introuvable ({message}). Installez-le ou omettez --scanner trivy.', {'message': e.message}));
     return null;
   }
-  if (result.exitCode > 1) {
+  // Sans --exit-code, Trivy ne sort en non nul que sur erreur (contrairement
+  // à Grype et OSV-Scanner, qui sortent en 1 quand ils trouvent des CVE).
+  if (result.exitCode != 0) {
     stderr.writeln(tr('trivy: erreur (code {exitCode}) : {stderr}', {'exitCode': result.exitCode, 'stderr': result.stderr}));
     return null;
   }
