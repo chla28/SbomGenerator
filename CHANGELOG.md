@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.18.2] - 2026-12-16
+
+### Fixed
+- **Trivy sur un SBOM `system`** : le composant racine est de type `platform` et non plus `device`, que Trivy refuse (aucune CVE remontée). Les SBOM déjà générés sont à régénérer.
+- Une erreur de Trivy (code 1) est affichée au lieu de « Aucune vulnérabilité trouvée ».
+
 ## [1.18.1] - 2026-12-16
 
 ### Removed
