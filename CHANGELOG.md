@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.18.1] - 2026-12-16
+
+### Removed
+- Workflows GitHub Actions (CI et release automatique) : la release se prépare avec `scripts/release.sh`.
+
 ## [1.18.0] - 2026-12-16
 
 ### Added
