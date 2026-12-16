@@ -1557,6 +1557,8 @@ and, when available, its KEV/EPSS/PoC signals.
 [[sec-report]]
 === Vulnerability report (`report`)
 
+In every generated document (`report`, `scan` and `cra` reports, VEX, GUI exports), each CVE points to its NVD record (clickable link, or URL field/column in JSON and CSV formats). Identifiers without a CVE point to GitHub Advisory (GHSA) or osv.dev.
+
 `scan --format pdf|asciidoc|markdown` and the `report` subcommand produce *the same
 report*, from a single generator — also used by the GUI Dashboard's "AsciiDoc + PDF"
 export. Sections: executive summary (verdict, targets, threshold, VEX), tools, breakdown

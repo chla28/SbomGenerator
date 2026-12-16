@@ -1571,6 +1571,8 @@ corrigées et, si disponible, ses signaux KEV/EPSS/PoC.
 [[sec-report]]
 === Rapport de vulnérabilités (`report`)
 
+Dans tous les documents générés (rapports `report`, `scan` et `cra`, VEX, exports de la GUI), chaque CVE renvoie vers sa fiche NVD (lien cliquable, ou champ/colonne d'URL dans les formats JSON et CSV). Un identifiant sans CVE pointe vers GitHub Advisory (GHSA) ou osv.dev.
+
 `scan --format pdf|asciidoc|markdown` et la sous-commande `report` produisent *le même
 rapport*, par un seul générateur — aussi utilisé par l'export « AsciiDoc + PDF » du
 Tableau de bord de la GUI. Sections : résumé exécutif (verdict, cibles, seuil, VEX),
