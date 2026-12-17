@@ -190,6 +190,15 @@ Ces captures (français dans `doc/screenshots/`, anglais dans `doc/screenshots/e
 dart compile exe bin/sbom_generator.dart -o sbom-generator
 ```
 
+#### `ssbom` : le CLI en un seul fichier
+
+`scripts/build-ssbom.sh` produit `dist/ssbom` (+ `.sha256`) : le CLI `sbom_generator` dans **un seul
+exécutable** à copier tel quel (`scp dist/ssbom machine:~/bin/`), sans Dart ni dossier annexe.
+Ce n'est pas un binaire statique au sens strict (Dart ne sait pas lier musl) : il ne
+dépend que de la glibc de la machine (`libc`, `libm`, `libdl`, `libpthread`), au moins la
+2.18 ; x86_64 seulement. `--version` affiche toujours `sbom_generator <version>`. Le script vérifie
+les bibliothèques liées et le lancement sans aucun environnement.
+
 ---
 
 ## Usage

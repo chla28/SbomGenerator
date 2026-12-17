@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-17
+
+### Added
+- `scripts/build-ssbom.sh` : le CLI en un seul exécutable (`dist/ssbom`), sans Dart.
+
 ## [1.18.2] - 2026-12-16
 
 ### Fixed

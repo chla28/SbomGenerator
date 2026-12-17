@@ -56,7 +56,7 @@ void main() {
       expect(
           creators,
           containsAll([
-            'Tool: sbom_generator-1.18.2',
+            'Tool: sbom_generator-1.19.0',
             'Tool: flutter-3.47.2',
             'Tool: dart-3.9.0',
           ]));

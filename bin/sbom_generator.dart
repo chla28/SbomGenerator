@@ -61,7 +61,7 @@ import 'package:sbom_generator/vex.dart';
 import 'package:sbom_generator/scan_policy.dart';
 import 'package:sbom_generator/report_input.dart';
 
-const _version = '1.18.2';
+const _version = '1.19.0';
 
 const _validFormats = {
   'cyclonedx',
