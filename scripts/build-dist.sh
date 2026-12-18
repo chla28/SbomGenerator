@@ -36,12 +36,15 @@ VERSION="$(sed -n 's/^version:[[:space:]]*//p' "$PROJECT_DIR/pubspec.yaml" \
 BUILD_RPM=false
 DO_INSTALL=false
 
+FORCE=false
 for _arg in "$@"; do
   case "$_arg" in
     --rpm)     BUILD_RPM=true ;;
     --install) DO_INSTALL=true ;;
+    --force)   FORCE=true ;;
     --help|-h)
       echo "Usage: $0 [VERSION] [--rpm] [--install]"
+      echo "  --force    reconstruit même si dist/ est déjà à jour pour cette version"
       echo "  --install  après le build, installe le livrable dans ~/.local (dist/<paquet>/install.sh)"
       echo "  VERSION  numéro de version (défaut : version de pubspec.yaml,"
       echo "           actuellement ${VERSION})"
@@ -67,6 +70,32 @@ ARCH="$(uname -m)"
 DIST_NAME="sbom_generator-${VERSION}-linux-${ARCH}"
 DIST_DIR="${PROJECT_DIR}/dist/${DIST_NAME}"
 ARCHIVE="${PROJECT_DIR}/dist/${DIST_NAME}.tar.gz"
+
+# ── Dist déjà à jour ? ───────────────────────────────────────────────────────
+# L'archive de cette version existe et aucun source n'est plus récent qu'elle :
+# inutile de tout recompiler (--force pour passer outre). Les répertoires
+# générés (dist, build, .dart_tool, .git…) sont exclus, sinon le build
+# lui-même rendrait l'archive « périmée ».
+_root="$(dirname "$(dirname "$ARCHIVE")")"
+if [[ "$FORCE" != true && -f "$ARCHIVE" ]]; then
+  _newer="$(find "$_root" \( -name dist -o -name build -o -name .dart_tool -o -name .git \
+      -o -name node_modules -o -name results -o -name tmp -o -name .gradle \) -prune \
+      -o -type f -newer "$ARCHIVE" ! -name '.flutter-plugins*' -print -quit 2>/dev/null)"
+  _rpm_ok=true
+  if [[ "${BUILD_RPM:-false}" == true ]]; then
+    compgen -G "$_root/dist/rpmbuild/RPMS/*/*${VERSION#v}*.rpm" >/dev/null || _rpm_ok=false
+  fi
+  if [[ -z "$_newer" && "$_rpm_ok" == true ]]; then
+    echo "✓ dist à jour : ${ARCHIVE#"$_root"/} (aucun source plus récent) — rien à recompiler."
+    echo "  (--force pour reconstruire)"
+    if [[ "${DO_INSTALL:-false}" == true && -x "${DIST_DIR:-}/install.sh" ]]; then
+      "${DIST_DIR}/install.sh"
+    fi
+    exit 0
+  fi
+  [[ -n "$_newer" ]] && echo "Source modifié depuis le dernier build : ${_newer#"$_root"/}"
+fi
+unset _root _newer _rpm_ok
 
 cd "$PROJECT_DIR"
 
