@@ -158,7 +158,9 @@ echo "Outils : dart $(dart --version 2>&1 | head -1 | awk '{print $4}') • $(fl
 echo ""
 
 # ── Nettoyage ────────────────────────────────────────────────────────────────
-rm -rf "$DIST_DIR"
+# dist/ est vidé en entier (pas seulement ce paquet) : aucune archive ni RPM
+# d'une version précédente ne subsiste.
+rm -rf "$(dirname "${DIST_DIR:?}")"
 mkdir -p "${DIST_DIR}/bin" "${DIST_DIR}/gui"
 
 # ── CLI : dart compile exe ───────────────────────────────────────────────────
